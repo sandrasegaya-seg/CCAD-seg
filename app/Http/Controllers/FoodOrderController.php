@@ -60,15 +60,19 @@ class FoodOrderController extends Controller
             'cancelled',
         ];
 
-        $riders = Rider::select('id', 'rider_name')
+        $riders = Rider::query()
+            ->where('is_available', true)
+            ->select('id', 'rider_name')
             ->orderBy('rider_name')
             ->limit(100)
             ->get();
+        $nextDispatchId = $this->foodOrderService->previewNextDispatchId();
 
         if (!$request->expectsJson()) {
             return Inertia::render('food-orders/create', [
                 'statuses' => $statuses,
-                'riders' => $riders, 
+                'riders' => $riders,
+                'nextDispatchId' => $nextDispatchId,
             ]);
         }
 
@@ -88,6 +92,7 @@ class FoodOrderController extends Controller
             'restaurants' => $restaurants,
             'available_riders' => $riders,
             'statuses' => $statuses,
+            'next_dispatch_id' => $nextDispatchId,
         ]);
     }
 

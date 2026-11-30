@@ -17,7 +17,6 @@ class FoodOrderNameNormalizationTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         $this->post('/food-orders', [
-            'dispatch_id' => 'FD-NAME-CASE',
             'customer_name' => 'jamie doe',
             'delivery_address' => '1 Example Street',
             'restaurant_name' => 'example kitchen',
@@ -30,6 +29,10 @@ class FoodOrderNameNormalizationTest extends TestCase
                 ],
             ],
         ])->assertRedirect('/food-orders');
+
+        $this->assertDatabaseHas('food_orders', [
+            'dispatch_id' => sprintf('FD-%d-001', now()->year),
+        ]);
 
         $this->assertDatabaseHas('customers', [
             'customer_name' => 'Jamie Doe',

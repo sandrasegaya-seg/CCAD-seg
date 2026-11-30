@@ -12,6 +12,14 @@ use Illuminate\Validation\ValidationException;
 
 class FoodOrderService
 {
+    public function previewNextDispatchId(): string
+    {
+        $year = now()->year;
+        $nextSequence = $this->latestDispatchSequence($year) + 1;
+
+        return $this->formatDispatchId($year, $nextSequence);
+    }
+
     public function create(array $data): FoodOrder
     {
         return DB::transaction(function () use ($data) {
@@ -56,10 +64,7 @@ class FoodOrderService
                 ?? ($rider ? 'assigned' : 'pending');
 
             $order = FoodOrder::create([
-                'dispatch_id' => $this->cleanText(
-                    $data['dispatch_id'],
-                    'dispatch_id'
-                ),
+                'dispatch_id' => $this->nextDispatchId(),
                 'customer_id' => $customer->id,
                 'restaurant_id' => $restaurant->id,
                 'rider_id' => $rider?->id,
@@ -89,6 +94,63 @@ class FoodOrderService
                 'items',
             ]);
         }, 3);
+    }
+
+    private function nextDispatchId(): string
+    {
+        $year = now()->year;
+        $timestamp = now();
+
+        DB::table('dispatch_id_sequences')->insertOrIgnore([
+            'sequence_year' => $year,
+            'last_sequence' => 0,
+            'created_at' => $timestamp,
+            'updated_at' => $timestamp,
+        ]);
+
+        $sequence = DB::table('dispatch_id_sequences')
+            ->where('sequence_year', $year)
+            ->lockForUpdate()
+            ->firstOrFail();
+
+        $nextSequence = max(
+            (int) $sequence->last_sequence,
+            $this->latestDispatchSequence($year)
+        ) + 1;
+
+        DB::table('dispatch_id_sequences')
+            ->where('sequence_year', $year)
+            ->update([
+                'last_sequence' => $nextSequence,
+                'updated_at' => $timestamp,
+            ]);
+
+        return $this->formatDispatchId($year, $nextSequence);
+    }
+
+    private function latestDispatchSequence(int $year): int
+    {
+        $prefix = sprintf('FD-%d-', $year);
+        $highestSequence = (int) DB::table('dispatch_id_sequences')
+            ->where('sequence_year', $year)
+            ->value('last_sequence');
+
+        $existingIds = FoodOrder::query()
+            ->where('dispatch_id', 'like', $prefix.'%')
+            ->pluck('dispatch_id');
+
+        foreach ($existingIds as $dispatchId) {
+            if (preg_match('/^FD-'.preg_quote((string) $year, '/').'-([0-9]+)$/', $dispatchId, $matches)) {
+                $highestSequence = max($highestSequence, (int) $matches[1]);
+            }
+        }
+
+        return $highestSequence;
+    }
+
+    private function formatDispatchId(int $year, int $sequence): string
+    {
+        return sprintf('FD-%d-%03d', $year, $sequence);
     }
 
     public function update(FoodOrder $order, array $data): FoodOrder

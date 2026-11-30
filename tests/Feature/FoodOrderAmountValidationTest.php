@@ -16,7 +16,6 @@ class FoodOrderAmountValidationTest extends TestCase
 
         $this->from('/food-orders/create')
             ->post('/food-orders', [
-                'dispatch_id' => 'FD-TOO-LARGE',
                 'customer_name' => 'Jamie Doe',
                 'delivery_address' => '1 Example Street',
                 'restaurant_name' => 'Example Kitchen',
@@ -38,7 +37,6 @@ class FoodOrderAmountValidationTest extends TestCase
 
         $this->from('/food-orders/create')
             ->post('/food-orders', [
-                'dispatch_id' => 'FD-INVALID-QUANTITY',
                 'customer_name' => 'Jamie Doe',
                 'delivery_address' => '1 Example Street',
                 'restaurant_name' => 'Example Kitchen',

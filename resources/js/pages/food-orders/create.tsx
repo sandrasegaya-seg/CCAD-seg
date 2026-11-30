@@ -19,7 +19,6 @@ type OrderItem = {
 };
 
 type FoodOrderForm = {
-    dispatch_id: string;
     customer_name: string;
     delivery_address: string;
     restaurant_name: string;
@@ -84,14 +83,15 @@ const capitalizeName = (value: string) =>
 export default function CreateFoodOrder({
     statuses: availableStatuses = statuses.map((status) => status.value),
     riders = [],
+    nextDispatchId,
 }: {
     statuses?: OrderStatus[];
     riders?: AvailableRider[];
+    nextDispatchId: string;
 }) {
     console.log('Riders received from backend:', riders);
 
     const form = useForm<FoodOrderForm>({
-        dispatch_id: '',
         customer_name: '',
         delivery_address: '',
         restaurant_name: '',
@@ -158,22 +158,19 @@ export default function CreateFoodOrder({
                                     </span>
                                     <div>
                                         <CardTitle className="text-lg">Order information</CardTitle>
-                                        <CardDescription>Set a dispatch reference and choose the current status.</CardDescription>
+                                        <CardDescription>The dispatch ID is generated automatically for each order.</CardDescription>
                                     </div>
                                 </div>
                             </CardHeader>
                             <CardContent className="grid gap-5 sm:grid-cols-2">
                                 <div className="grid gap-2">
                                     <Label htmlFor="dispatch_id">Dispatch ID</Label>
-                                    <Input
+                                    <output
                                         id="dispatch_id"
-                                        value={form.data.dispatch_id}
-                                        onChange={(event) => form.setData('dispatch_id', event.target.value)}
-                                        placeholder="e.g. FD-2026-001"
-                                        maxLength={100}
-                                        required
-                                    />
-                                    <InputError message={form.errors.dispatch_id} />
+                                        className="flex h-10 w-full items-center rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
+                                    >
+                                        {nextDispatchId}
+                                    </output>
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="dispatch_status">Status</Label>
@@ -246,7 +243,7 @@ export default function CreateFoodOrder({
                                         onChange={(event) => form.setData('rider_id', event.target.value || null)}
                                         className="border-input bg-background focus-visible:ring-ring mt-1 block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus-visible:ring-2 focus-visible:outline-none"
                                     >
-                                        <option value="">Select a rider (or leave blank for random)</option>
+                                        <option value="">Randomly assign an available rider</option>
                                         {riders &&
                                             riders.map((rider) => (
                                                 <option key={rider.id} value={rider.id}>
