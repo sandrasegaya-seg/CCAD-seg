@@ -46,6 +46,26 @@ class FoodOrderController extends Controller
     }
 
     /**
+     * Display archived food orders.
+     */
+    public function archived(Request $request): InertiaResponse
+    {
+        $orders = FoodOrder::onlyTrashed()
+            ->with([
+                'customer',
+                'restaurant',
+                'rider',
+                'items',
+            ])
+            ->orderByDesc('deleted_at')
+            ->paginate($request->integer('per_page', 10));
+
+        return Inertia::render('food-orders/archived', [
+            'archivedOrders' => $orders,
+        ]);
+    }
+
+    /**
      * Display the create food order form.
      */
     public function create(Request $request): JsonResponse|InertiaResponse
@@ -97,6 +117,55 @@ class FoodOrderController extends Controller
     }
 
     /**
+     * Display a food order.
+     */
+    public function show(FoodOrder $food_order): InertiaResponse
+    {
+        return Inertia::render('food-orders/show', [
+            'order' => $food_order->load([
+                'customer',
+                'restaurant',
+                'rider',
+                'items',
+            ]),
+        ]);
+    }
+
+    /**
+     * Display the edit food order form.
+     */
+    public function edit(FoodOrder $food_order): InertiaResponse
+    {
+        $food_order->load([
+            'customer',
+            'restaurant',
+            'rider',
+            'items',
+        ]);
+
+        $riders = Rider::query()
+            ->where('is_available', true)
+            ->orWhere('id', $food_order->rider_id)
+            ->select('id', 'rider_name')
+            ->orderBy('rider_name')
+            ->get();
+
+        return Inertia::render('food-orders/edit', [
+            'order' => $food_order,
+            'riders' => $riders,
+            'statuses' => [
+                'pending',
+                'assigned',
+                'preparing',
+                'picked_up',
+                'out_for_delivery',
+                'delivered',
+                'cancelled',
+            ],
+        ]);
+    }
+
+    /**
      * Save a new food order.
      */
     public function store(
@@ -140,5 +209,17 @@ class FoodOrderController extends Controller
             'message' => 'Food order updated successfully.',
             'data' => $order,
         ]);
+    }
+
+    /**
+     * Archive a food order without removing its data.
+     */
+    public function destroy(FoodOrder $food_order): RedirectResponse
+    {
+        $food_order->delete();
+
+        return redirect()
+            ->route('food-orders.index')
+            ->with('success', 'Food order archived successfully.');
     }
 }

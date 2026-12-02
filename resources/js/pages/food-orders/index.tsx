@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowDown, ArrowUpRight, ClipboardList, Plus } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { ArrowDown, ArrowUpRight, ClipboardList, Plus, Eye, Pencil, Archive } from 'lucide-react';
 
 type FoodOrder = {
     id: number;
@@ -54,12 +54,20 @@ export default function FoodOrdersIndex({ foodOrders, success }: { foodOrders: F
                         <h1 className="mt-1 text-3xl font-semibold tracking-tight">Food orders</h1>
                         <p className="mt-2 text-muted-foreground">Track customer orders and their delivery progress.</p>
                     </div>
-                    <Button asChild>
-                        <Link href={route('food-orders.create')}>
-                            <Plus />
-                            Create order
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="outline" asChild>
+                            <Link href={route('food-orders.archived')}>
+                                <Archive />
+                                Archived orders
+                            </Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href={route('food-orders.create')}>
+                                <Plus />
+                                Create order
+                            </Link>
+                        </Button>
+                    </div>
                 </div>
 
                 {success && (
@@ -124,6 +132,7 @@ export default function FoodOrdersIndex({ foodOrders, success }: { foodOrders: F
                                             <th className="px-3 py-3">Rider</th>
                                             <th className="px-3 py-3">Total</th>
                                             <th className="px-3 py-3">Status</th>
+                                            <th className="px-3 py-3 text-right">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -146,6 +155,38 @@ export default function FoodOrdersIndex({ foodOrders, success }: { foodOrders: F
                                                     <Badge variant={statusVariant(order.dispatch_status)}>
                                                         {order.dispatch_status.replaceAll('_', ' ')}
                                                     </Badge>
+                                                </td>
+                                                <td className="px-3 py-4 text-right">
+                                                    <div className="flex items-center justify-end gap-2">
+                                                        <Link
+                                                            href={route('food-orders.show', order.id)}
+                                                            className="rounded-md p-2 text-gray-500 transition-colors hover:bg-blue-50 hover:text-blue-600"
+                                                            title="View order"
+                                                            aria-label={`View order ${order.dispatch_id}`}
+                                                        >
+                                                            <Eye className="h-4 w-4" />
+                                                        </Link>
+                                                        <Link
+                                                            href={route('food-orders.edit', order.id)}
+                                                            className="rounded-md p-2 text-gray-500 transition-colors hover:bg-green-50 hover:text-green-600"
+                                                            title="Edit order"
+                                                            aria-label={`Edit order ${order.dispatch_id}`}
+                                                        >
+                                                            <Pencil className="h-4 w-4" />
+                                                        </Link>
+                                                        <button
+                                                            onClick={() => {
+                                                                if (confirm('Are you sure you want to archive this order?')) {
+                                                                    router.delete(route('food-orders.destroy', order.id));
+                                                                }
+                                                            }}
+                                                            className="rounded-md p-2 text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600"
+                                                            title="Archive order"
+                                                            aria-label={`Archive order ${order.dispatch_id}`}
+                                                        >
+                                                            <Archive className="h-4 w-4" />
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}

@@ -22,8 +22,16 @@ Route::middleware('auth')->group(function () {
         ->name('food-orders.create');
     Route::post('/food-orders', [FoodOrderController::class, 'store'])
         ->name('food-orders.store');
+    Route::get('/food-orders/archived', [FoodOrderController::class, 'archived'])
+        ->name('food-orders.archived');
+    Route::get('/food-orders/{food_order}/edit', [FoodOrderController::class, 'edit'])
+        ->name('food-orders.edit');
+    Route::get('/food-orders/{food_order}', [FoodOrderController::class, 'show'])
+        ->name('food-orders.show');
     Route::put('/food-orders/{food_order}', [FoodOrderController::class, 'update'])
         ->name('food-orders.update');
+    Route::delete('/food-orders/{food_order}', [FoodOrderController::class, 'destroy'])
+        ->name('food-orders.destroy');
 
     Route::get('/riders', [RiderController::class, 'index']);
     Route::get('/riders/create', [RiderController::class, 'create']);

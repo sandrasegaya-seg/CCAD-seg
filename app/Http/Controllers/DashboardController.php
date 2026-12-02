@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Services\FoodOrderService; // Make sure this is imported
+use App\Services\FoodOrderService; 
 use Inertia\Inertia;
 use Inertia\Response;
 
