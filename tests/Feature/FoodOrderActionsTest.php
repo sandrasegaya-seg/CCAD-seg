@@ -6,6 +6,7 @@ use App\Models\Customer;
 use App\Models\FoodOrder;
 use App\Models\OrderItem;
 use App\Models\Restaurant;
+use App\Models\Rider;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -18,7 +19,8 @@ class FoodOrderActionsTest extends TestCase
     public function test_orders_can_be_shown_edited_archived_and_restored(): void
     {
         $this->actingAs(User::factory()->create());
-        $order = $this->createOrder();
+        $rider = Rider::create(['rider_name' => 'Unavailable Rider', 'is_available' => false]);
+        $order = $this->createOrder($rider);
 
         $this->get(route('food-orders.show', $order))
             ->assertOk()
@@ -31,7 +33,11 @@ class FoodOrderActionsTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->component('food-orders/create')
                 ->where('foodOrder.id', $order->id)
-                ->where('foodOrder.customer.customer_name', 'Jamie Doe'));
+                ->where('foodOrder.customer.customer_name', 'Jamie Doe')
+                ->where('riders', fn ($riders) => $riders->contains(
+                    fn (array $candidate) => $candidate['id'] === $rider->id
+                        && $candidate['is_available'] === false
+                )));
 
         $this->withHeader('referer', route('dashboard'))
             ->patch(route('food-orders.archive', $order))
@@ -88,7 +94,7 @@ class FoodOrderActionsTest extends TestCase
         $this->assertSame('Noodle bowl', $order->items->sole()->menu_item_name);
     }
 
-    private function createOrder(): FoodOrder
+    private function createOrder(?Rider $rider = null): FoodOrder
     {
         $customer = Customer::create([
             'customer_name' => 'Jamie Doe',
@@ -100,6 +106,7 @@ class FoodOrderActionsTest extends TestCase
             'dispatch_id' => 'FD-TEST-001',
             'customer_id' => $customer->id,
             'restaurant_id' => $restaurant->id,
+            'rider_id' => $rider?->id,
             'delivery_fee' => '25.00',
             'subtotal' => '100.00',
             'total_bill' => '125.00',

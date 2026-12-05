@@ -166,7 +166,10 @@ class FoodOrderController extends Controller
             ->where('is_available', true)
             ->when(
                 $food_order->rider_id,
-                fn ($query) => $query->orWhereKey($food_order->rider_id)
+                fn ($query) => $query->orWhere(
+                    $query->getModel()->getQualifiedKeyName(),
+                    $food_order->rider_id
+                )
             )
             ->orderBy('rider_name')
             ->get(['id', 'rider_name', 'is_available']);
