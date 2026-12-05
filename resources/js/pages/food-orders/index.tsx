@@ -3,8 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
-import { ArrowDown, ArrowUpRight, ClipboardList, Plus } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUpRight, ClipboardList, Eye, Pencil, Plus } from 'lucide-react';
 
 type FoodOrder = {
     id: number;
@@ -42,24 +42,44 @@ function statusVariant(status: string): 'default' | 'secondary' | 'destructive' 
     return 'secondary';
 }
 
-export default function FoodOrdersIndex({ foodOrders, success }: { foodOrders: FoodOrderPage; success?: string }) {
+export default function FoodOrdersIndex({
+    foodOrders,
+    archived = false,
+    success,
+}: {
+    foodOrders: FoodOrderPage;
+    archived?: boolean;
+    success?: string;
+}) {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Food orders" />
+            <Head title={archived ? 'Archived food orders' : 'Food orders'} />
 
             <main className="mx-auto w-full max-w-7xl space-y-8 p-4 md:p-8">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
                         <p className="text-sm font-medium text-primary">Order management</p>
-                        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Food orders</h1>
-                        <p className="mt-2 text-muted-foreground">Track customer orders and their delivery progress.</p>
+                        <h1 className="mt-1 text-3xl font-semibold tracking-tight">{archived ? 'Archived food orders' : 'Food orders'}</h1>
+                        <p className="mt-2 text-muted-foreground">
+                            {archived ? 'Archived orders are hidden from active dispatches and can be restored.' : 'Track customer orders and their delivery progress.'}
+                        </p>
                     </div>
-                    <Button asChild>
-                        <Link href={route('food-orders.create')}>
-                            <Plus />
-                            Create order
-                        </Link>
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <Button asChild variant="outline">
+                            <Link href={archived ? route('food-orders.index') : route('food-orders.index', { archived: 1 })}>
+                                {archived ? <ClipboardList /> : <Archive />}
+                                {archived ? 'Active orders' : 'Archived orders'}
+                            </Link>
+                        </Button>
+                        {!archived && (
+                            <Button asChild>
+                                <Link href={route('food-orders.create')}>
+                                    <Plus />
+                                    Create order
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
 
                 {success && (
@@ -107,15 +127,19 @@ export default function FoodOrdersIndex({ foodOrders, success }: { foodOrders: F
                         {foodOrders.data.length === 0 ? (
                             <div className="flex flex-col items-center rounded-lg border border-dashed px-6 py-16 text-center">
                                 <span className="flex size-12 items-center justify-center rounded-full bg-muted"><ClipboardList className="size-6 text-muted-foreground" /></span>
-                                <h2 className="mt-4 font-medium">No food orders yet</h2>
-                                <p className="mt-1 max-w-sm text-sm text-muted-foreground">Create your first order to start tracking deliveries.</p>
-                                <Button asChild className="mt-5">
-                                    <Link href={route('food-orders.create')}><Plus /> Create order</Link>
-                                </Button>
+                                <h2 className="mt-4 font-medium">{archived ? 'No archived orders' : 'No food orders yet'}</h2>
+                                <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+                                    {archived ? 'Orders you archive will appear here, where you can restore them.' : 'Create your first order to start tracking deliveries.'}
+                                </p>
+                                {!archived && (
+                                    <Button asChild className="mt-5">
+                                        <Link href={route('food-orders.create')}><Plus /> Create order</Link>
+                                    </Button>
+                                )}
                             </div>
                         ) : (
                             <div className="overflow-x-auto">
-                                <table className="w-full min-w-[850px] text-left text-sm">
+                                <table className="w-full min-w-[950px] text-left text-sm">
                                     <thead>
                                         <tr className="border-b text-xs font-medium uppercase tracking-wide text-muted-foreground">
                                             <th className="px-3 py-3">Dispatch</th>
@@ -124,6 +148,7 @@ export default function FoodOrdersIndex({ foodOrders, success }: { foodOrders: F
                                             <th className="px-3 py-3">Rider</th>
                                             <th className="px-3 py-3">Total</th>
                                             <th className="px-3 py-3">Status</th>
+                                            <th className="px-3 py-3">Actions</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -146,6 +171,42 @@ export default function FoodOrdersIndex({ foodOrders, success }: { foodOrders: F
                                                     <Badge variant={statusVariant(order.dispatch_status)}>
                                                         {order.dispatch_status.replaceAll('_', ' ')}
                                                     </Badge>
+                                                </td>
+                                                <td className="px-3 py-4">
+                                                    <div className="flex items-center gap-1">
+                                                        <Button asChild size="icon" variant="ghost" aria-label={`Show ${order.dispatch_id}`}>
+                                                            <Link href={route('food-orders.show', order.id)}><Eye /></Link>
+                                                        </Button>
+                                                        {archived ? (
+                                                            <Button
+                                                                size="icon"
+                                                                variant="ghost"
+                                                                aria-label={`Restore ${order.dispatch_id}`}
+                                                                onClick={() => router.patch(route('food-orders.restore', order.id), {}, { preserveScroll: true })}
+                                                            >
+                                                                <ArchiveRestore />
+                                                            </Button>
+                                                        ) : (
+                                                            <>
+                                                                <Button asChild size="icon" variant="ghost" aria-label={`Edit ${order.dispatch_id}`}>
+                                                                    <Link href={route('food-orders.edit', order.id)}><Pencil /></Link>
+                                                                </Button>
+                                                                <Button
+                                                                    size="icon"
+                                                                    variant="ghost"
+                                                                    aria-label={`Archive ${order.dispatch_id}`}
+                                                                    className="text-destructive hover:text-destructive"
+                                                                    onClick={() => {
+                                                                        if (window.confirm(`Archive order ${order.dispatch_id}? You can restore it later from Archived Orders.`)) {
+                                                                            router.patch(route('food-orders.archive', order.id), {}, { preserveScroll: true });
+                                                                        }
+                                                                    }}
+                                                                >
+                                                                    <Archive />
+                                                                </Button>
+                                                            </>
+                                                        )}
+                                                    </div>
                                                 </td>
                                             </tr>
                                         ))}

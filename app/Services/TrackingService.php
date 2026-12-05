@@ -24,6 +24,7 @@ class TrackingService
             ->join('customers', 'food_orders.customer_id', '=', 'customers.id')
             ->join('restaurants', 'food_orders.restaurant_id', '=', 'restaurants.id')
             ->leftJoin('riders', 'food_orders.rider_id', '=', 'riders.id')
+            ->whereNull('food_orders.archived_at')
             ->select([
                 'food_orders.id',
                 'food_orders.dispatch_id',
@@ -81,13 +82,16 @@ class TrackingService
         return [
             'active' => (int) $connection->table('food_orders')
                 ->whereIn('dispatch_status', self::ACTIVE_STATUSES)
+                ->whereNull('archived_at')
                 ->count(),
             'unassigned' => (int) $connection->table('food_orders')
                 ->whereIn('dispatch_status', self::ACTIVE_STATUSES)
+                ->whereNull('archived_at')
                 ->whereNull('rider_id')
                 ->count(),
             'deliveredToday' => (int) $connection->table('food_orders')
                 ->where('dispatch_status', 'delivered')
+                ->whereNull('archived_at')
                 ->whereDate('updated_at', now()->toDateString())
                 ->count(),
         ];
@@ -100,6 +104,7 @@ class TrackingService
         $connection->transaction(function () use ($connection, $order, $status): void {
             $currentOrder = $connection->table('food_orders')
                 ->where('id', $order->id)
+                ->whereNull('archived_at')
                 ->lockForUpdate()
                 ->first();
 

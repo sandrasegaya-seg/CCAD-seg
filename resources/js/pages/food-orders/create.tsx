@@ -31,12 +31,19 @@ type FoodOrderForm = {
 type AvailableRider = {
     id: number;
     rider_name: string;
+    is_available?: boolean;
 };
 
-const breadcrumbs: BreadcrumbItem[] = [
-    { title: 'Food orders', href: route('food-orders.index') },
-    { title: 'Create order', href: route('food-orders.create') },
-];
+type EditableFoodOrder = {
+    id: number;
+    dispatch_id: string;
+    dispatch_status: OrderStatus;
+    delivery_fee: string | number;
+    customer: { customer_name: string; delivery_address: string };
+    restaurant: { restaurant_name: string };
+    rider: { id: number; rider_name: string } | null;
+    items: { menu_item_name: string; item_price: string | number; quantity: number }[];
+};
 
 const statuses: { value: OrderStatus; label: string }[] = [
     { value: 'pending', label: 'Pending' },
@@ -84,19 +91,33 @@ export default function CreateFoodOrder({
     statuses: availableStatuses = statuses.map((status) => status.value),
     riders = [],
     defaults = { customer_name: '', delivery_address: '', restaurant_name: '' },
+    foodOrder,
 }: {
     statuses?: OrderStatus[];
     riders?: AvailableRider[];
     defaults?: { customer_name: string; delivery_address: string; restaurant_name: string };
+    foodOrder?: EditableFoodOrder;
 }) {
+    const isEditing = Boolean(foodOrder);
+    const breadcrumbs: BreadcrumbItem[] = [
+        { title: 'Food orders', href: route('food-orders.index') },
+        {
+            title: isEditing ? 'Edit order' : 'Create order',
+            href: foodOrder ? route('food-orders.edit', foodOrder.id) : route('food-orders.create'),
+        },
+    ];
     const form = useForm<FoodOrderForm>({
-        customer_name: defaults.customer_name,
-        delivery_address: defaults.delivery_address,
-        restaurant_name: defaults.restaurant_name,
-        rider_id: null, // Initialize as null
-        delivery_fee: '0.00',
-        dispatch_status: 'pending',
-        items: [emptyItem()],
+        customer_name: foodOrder?.customer.customer_name ?? defaults.customer_name,
+        delivery_address: foodOrder?.customer.delivery_address ?? defaults.delivery_address,
+        restaurant_name: foodOrder?.restaurant.restaurant_name ?? defaults.restaurant_name,
+        rider_id: foodOrder?.rider ? String(foodOrder.rider.id) : null,
+        delivery_fee: String(foodOrder?.delivery_fee ?? '0.00'),
+        dispatch_status: foodOrder?.dispatch_status ?? 'pending',
+        items: foodOrder?.items.map((item) => ({
+            menu_item_name: item.menu_item_name,
+            item_price: String(item.item_price),
+            quantity: item.quantity,
+        })) ?? [emptyItem()],
     });
 
     const subtotal = form.data.items.reduce((total, item) => {
@@ -107,7 +128,11 @@ export default function CreateFoodOrder({
 
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        form.post(route('food-orders.store'));
+        if (foodOrder) {
+            form.put(route('food-orders.update', foodOrder.id));
+        } else {
+            form.post(route('food-orders.store'));
+        }
     };
 
     const updateItem = <K extends keyof OrderItem>(index: number, key: K, value: OrderItem[K]) => {
@@ -120,7 +145,7 @@ export default function CreateFoodOrder({
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Create food order" />
+            <Head title={isEditing ? 'Edit food order' : 'Create food order'} />
 
             <main className="mx-auto w-full max-w-6xl space-y-8 p-4 md:p-8">
                 <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -133,8 +158,10 @@ export default function CreateFoodOrder({
                         </Button>
                         <div>
                             <p className="text-primary text-sm font-medium">Order management</p>
-                            <h1 className="mt-1 text-3xl font-semibold tracking-tight">Create food order</h1>
-                            <p className="text-muted-foreground mt-2">Add the delivery details and items for this order.</p>
+                            <h1 className="mt-1 text-3xl font-semibold tracking-tight">{isEditing ? 'Edit food order' : 'Create food order'}</h1>
+                            <p className="text-muted-foreground mt-2">
+                                {isEditing ? `Update delivery details for ${foodOrder?.dispatch_id}.` : 'Add the delivery details and items for this order.'}
+                            </p>
                         </div>
                     </div>
                     <div className="text-muted-foreground hidden items-center gap-2 text-sm sm:flex">
@@ -156,7 +183,9 @@ export default function CreateFoodOrder({
                                     </span>
                                     <div>
                                         <CardTitle className="text-lg">Order information</CardTitle>
-                                        <CardDescription>Your dispatch reference is generated automatically when you save.</CardDescription>
+                                        <CardDescription>
+                                            {isEditing ? 'The dispatch reference stays the same when you update an order.' : 'Your dispatch reference is generated automatically when you save.'}
+                                        </CardDescription>
                                     </div>
                                 </div>
                             </CardHeader>
@@ -164,7 +193,7 @@ export default function CreateFoodOrder({
                                 <div className="grid gap-2">
                                     <Label>Dispatch ID</Label>
                                     <div className="bg-muted/40 flex min-h-10 items-center rounded-md border px-3 text-sm text-muted-foreground">
-                                         (e.g. FD-{new Date().getFullYear()}-001)
+                                         {foodOrder?.dispatch_id ?? `(e.g. FD-${new Date().getFullYear()}-001)`}
                                     </div>
                                 </div>
                                 <div className="grid gap-2">
@@ -241,7 +270,7 @@ export default function CreateFoodOrder({
                                         <option value="">Random available rider</option>
                                         {riders.map((rider) => (
                                             <option key={rider.id} value={rider.id}>
-                                                {rider.rider_name}
+                                                {rider.rider_name}{rider.is_available === false ? ' (currently unavailable)' : ''}
                                             </option>
                                         ))}
                                     </select>
@@ -412,9 +441,11 @@ export default function CreateFoodOrder({
                                     <InputError message={form.errors['total_bill' as keyof typeof form.errors]} />
                                 </div>
                                 <Button type="submit" className="w-full" disabled={form.processing}>
-                                    {form.processing ? 'Creating order…' : 'Create order'}
+                                    {form.processing ? (isEditing ? 'Saving changes…' : 'Creating order…') : (isEditing ? 'Save changes' : 'Create order')}
                                 </Button>
-                                <p className="text-muted-foreground text-center text-xs">You can review and update the order after creation.</p>
+                                <p className="text-muted-foreground text-center text-xs">
+                                    {isEditing ? 'Review all changes before saving this order.' : 'You can review and update the order after creation.'}
+                                </p>
                             </CardContent>
                         </Card>
                         <Card className="bg-muted/30 shadow-none">

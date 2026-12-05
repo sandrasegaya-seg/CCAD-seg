@@ -4,6 +4,7 @@ import { type SharedData } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     Activity,
+    Archive,
     ArrowRight,
     Bell,
     Bike,
@@ -16,7 +17,9 @@ import {
     Home,
     LogOut,
     MapPin,
+    MoreHorizontal,
     Package,
+    Pencil,
     Plus,
     Search,
     Settings,
@@ -27,6 +30,12 @@ import {
     type LucideIcon,
 } from 'lucide-react';
 import { useMemo, useState, type CSSProperties } from 'react';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 type DashboardStats = {
     totalOrders: number;
@@ -646,13 +655,46 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
                                                                 </span>
                                                             </td>
                                                             <td className="px-2 py-3.5">
-                                                                <Link
-                                                                    href={route('tracking.index', { search: order.dispatch_id, status: 'all' })}
-                                                                    aria-label={`View ${order.dispatch_id}`}
-                                                                    className="rounded-md p-1.5 text-slate-400 hover:bg-violet-100 hover:text-violet-700"
-                                                                >
-                                                                    <Eye className="size-4" aria-hidden="true" />
-                                                                </Link>
+                                                                <DropdownMenu>
+                                                                    <DropdownMenuTrigger asChild>
+                                                                        <Button
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            aria-label={`Actions for ${order.dispatch_id}`}
+                                                                            className="size-8 text-slate-500 hover:bg-violet-100 hover:text-violet-700"
+                                                                        >
+                                                                            <MoreHorizontal className="size-4" aria-hidden="true" />
+                                                                        </Button>
+                                                                    </DropdownMenuTrigger>
+                                                                    <DropdownMenuContent align="end">
+                                                                        <DropdownMenuItem asChild>
+                                                                            <Link href={route('food-orders.show', order.id)}>
+                                                                                <Eye aria-hidden="true" />
+                                                                                Show
+                                                                            </Link>
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem asChild>
+                                                                            <Link href={route('food-orders.edit', order.id)}>
+                                                                                <Pencil aria-hidden="true" />
+                                                                                Edit
+                                                                            </Link>
+                                                                        </DropdownMenuItem>
+                                                                        <DropdownMenuItem
+                                                                            className="text-destructive focus:text-destructive"
+                                                                            onSelect={(event) => {
+                                                                                event.preventDefault();
+                                                                                if (window.confirm(`Archive order ${order.dispatch_id}? You can restore it later from Food Orders.`)) {
+                                                                                    router.patch(route('food-orders.archive', order.id), {}, {
+                                                                                        preserveScroll: true,
+                                                                                    });
+                                                                                }
+                                                                            }}
+                                                                        >
+                                                                            <Archive aria-hidden="true" />
+                                                                            Archive
+                                                                        </DropdownMenuItem>
+                                                                    </DropdownMenuContent>
+                                                                </DropdownMenu>
                                                             </td>
                                                         </tr>
                                                     );

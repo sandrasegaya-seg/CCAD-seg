@@ -24,6 +24,7 @@ class DirectoryService
             ->selectRaw('COALESCE(SUM(total_bill), 0) as revenue')
             ->selectRaw('MAX(created_at) as last_order_at')
             ->whereIn('restaurant_id', $page->getCollection()->pluck('id'))
+            ->whereNull('archived_at')
             ->groupBy('restaurant_id')
             ->get()
             ->keyBy('restaurant_id');
@@ -61,6 +62,7 @@ class DirectoryService
             ->selectRaw('COALESCE(SUM(total_bill), 0) as total_spent')
             ->selectRaw('MAX(created_at) as last_order_at')
             ->whereIn('customer_id', $page->getCollection()->pluck('id'))
+            ->whereNull('archived_at')
             ->groupBy('customer_id')
             ->get()
             ->keyBy('customer_id');
@@ -86,7 +88,9 @@ class DirectoryService
         return [
             'restaurants' => (int) $connection->table('restaurants')->count(),
             'customers' => (int) $connection->table('customers')->count(),
-            'orders' => (int) $connection->table('food_orders')->count(),
+            'orders' => (int) $connection->table('food_orders')
+                ->whereNull('archived_at')
+                ->count(),
         ];
     }
 }

@@ -20,6 +20,7 @@ class FoodOrder extends Model
         'subtotal',
         'total_bill',
         'dispatch_status',
+        'archived_at',
     ];
 
     protected function casts(): array
@@ -28,6 +29,7 @@ class FoodOrder extends Model
             'delivery_fee' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'total_bill' => 'decimal:2',
+            'archived_at' => 'datetime',
         ];
     }
 

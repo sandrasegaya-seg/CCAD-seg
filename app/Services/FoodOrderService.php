@@ -155,8 +155,14 @@ class FoodOrderService
                     $order->rider_id = null;
                 } else {
                     $rider = Rider::query()
-                        ->where('is_available', true)
                         ->lockForUpdate()
+                        ->where(function ($query) use ($order, $data) {
+                            $query->where('is_available', true);
+
+                            if ((int) $data['rider_id'] === (int) $order->rider_id) {
+                                $query->orWhereKey($order->rider_id);
+                            }
+                        })
                         ->find($data['rider_id']);
 
                     if (! $rider) {
@@ -219,27 +225,28 @@ class FoodOrderService
             'out_for_delivery',
         ];
 
-        $statusCounts = FoodOrder::query()
+        $activeOrders = FoodOrder::query()->whereNull('archived_at');
+        $statusCounts = (clone $activeOrders)
             ->selectRaw('dispatch_status, COUNT(*) as aggregate')
             ->groupBy('dispatch_status')
             ->pluck('aggregate', 'dispatch_status')
             ->all();
 
         $today = now()->startOfDay();
-        $ordersByDate = FoodOrder::query()
+        $ordersByDate = (clone $activeOrders)
             ->where('created_at', '>=', $today->copy()->subDays(6))
             ->get(['created_at', 'dispatch_status'])
             ->groupBy(fn (FoodOrder $order): string => $order->created_at->toDateString());
 
         return [
             'stats' => [
-                'totalOrders' => FoodOrder::count(),
-                'activeOrders' => FoodOrder::whereIn('dispatch_status', $activeStatuses)->count(),
-                'deliveredOrders' => FoodOrder::where('dispatch_status', 'delivered')->count(),
+                'totalOrders' => (clone $activeOrders)->count(),
+                'activeOrders' => (clone $activeOrders)->whereIn('dispatch_status', $activeStatuses)->count(),
+                'deliveredOrders' => (clone $activeOrders)->where('dispatch_status', 'delivered')->count(),
                 'pendingOrders' => $statusCounts['pending'] ?? 0,
                 'onDeliveryOrders' => ($statusCounts['picked_up'] ?? 0)
                     + ($statusCounts['out_for_delivery'] ?? 0),
-                'revenue' => FoodOrder::where('dispatch_status', 'delivered')->sum('total_bill'),
+                'revenue' => (clone $activeOrders)->where('dispatch_status', 'delivered')->sum('total_bill'),
             ],
             'statusCounts' => [
                 'delivered' => $statusCounts['delivered'] ?? 0,
@@ -262,7 +269,7 @@ class FoodOrderService
                     ];
                 })
                 ->all(),
-            'liveDelivery' => FoodOrder::with([
+            'liveDelivery' => (clone $activeOrders)->with([
                 'customer:id,customer_name',
                 'rider:id,rider_name',
             ])
@@ -275,7 +282,7 @@ class FoodOrderService
                     'rider_id',
                     'dispatch_status',
                 ]),
-            'recentOrders' => FoodOrder::with([
+            'recentOrders' => (clone $activeOrders)->with([
                 'customer:id,customer_name',
                 'restaurant:id,restaurant_name',
                 'items:id,food_order_id,menu_item_name',
@@ -292,6 +299,20 @@ class FoodOrderService
                     'created_at',
                 ]),
         ];
+    }
+
+    public function archive(FoodOrder $order): void
+    {
+        if (! $order->archived_at) {
+            $order->forceFill(['archived_at' => now()])->save();
+        }
+    }
+
+    public function restore(FoodOrder $order): void
+    {
+        if ($order->archived_at) {
+            $order->forceFill(['archived_at' => null])->save();
+        }
     }
 
     private function assignRider(): ?Rider
