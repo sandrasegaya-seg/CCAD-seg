@@ -14,7 +14,7 @@ class FoodOrderService
 {
     public function create(array $data): FoodOrder
     {
-        return DB::transaction(function () use ($data) {
+        return DB::connection()->transaction(function () use ($data) {
             $customerName = $this->cleanName(
                 $data['customer_name'],
                 'customer_name'
@@ -93,7 +93,7 @@ class FoodOrderService
 
     public function update(FoodOrder $order, array $data): FoodOrder
     {
-        return DB::transaction(function () use ($order, $data) {
+        return DB::connection()->transaction(function () use ($order, $data) {
             $order = FoodOrder::query()
                 ->whereKey($order->id)
                 ->lockForUpdate()

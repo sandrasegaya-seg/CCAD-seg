@@ -79,7 +79,7 @@ type DashboardProps = {
 
 type NavigationItem = {
     title: string;
-    href?: string;
+    href: string;
     icon: LucideIcon;
     active?: boolean;
 };
@@ -87,10 +87,10 @@ type NavigationItem = {
 const navigationItems: NavigationItem[] = [
     { title: 'Dashboard', href: route('dashboard'), icon: Home, active: true },
     { title: 'Food Orders', href: route('food-orders.index'), icon: ClipboardList },
-    { title: 'Riders', icon: Bike },
-    { title: 'Restaurants', icon: Store },
-    { title: 'Customers', icon: Users },
-    { title: 'Tracking', icon: MapPin },
+    { title: 'Riders', href: route('riders.index'), icon: Bike },
+    { title: 'Restaurants', href: route('restaurants.index'), icon: Store },
+    { title: 'Customers', href: route('customers.index'), icon: Users },
+    { title: 'Tracking', href: route('tracking.index'), icon: MapPin },
 ];
 
 const statusPresentation: Record<string, { label: string; className: string }> = {
@@ -132,12 +132,14 @@ function MetricCard({
     detail,
     icon: Icon,
     tone,
+    href,
 }: {
     title: string;
     value: string | number;
     detail: string;
     icon: LucideIcon;
     tone: 'violet' | 'green' | 'orange' | 'pink';
+    href: string;
 }) {
     const tones = {
         violet: 'bg-violet-100 text-violet-700',
@@ -147,7 +149,10 @@ function MetricCard({
     };
 
     return (
-        <section className="rounded-2xl border border-violet-100 bg-white p-3.5 shadow-[0_8px_24px_rgba(74,38,148,0.06)] sm:p-4 xl:p-5">
+        <Link
+            href={href}
+            className="block rounded-2xl border border-violet-100 bg-white p-3.5 shadow-[0_8px_24px_rgba(74,38,148,0.06)] transition hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-[0_12px_28px_rgba(74,38,148,0.12)] focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none sm:p-4 xl:p-5"
+        >
             <div className="flex items-start justify-between gap-2">
                 <div>
                     <p className="text-xs font-medium text-slate-500 md:whitespace-nowrap">{title}</p>
@@ -158,7 +163,7 @@ function MetricCard({
                 </span>
             </div>
             <p className="mt-3 text-[11px] leading-4 text-slate-500">{detail}</p>
-        </section>
+        </Link>
     );
 }
 
@@ -292,10 +297,10 @@ function TrackingPreview({ delivery }: { delivery: LiveDelivery }) {
                     </div>
                 )}
                 <Link
-                    href={route('food-orders.index')}
+                    href={route('tracking.index')}
                     className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-violet-50 px-2.5 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100"
                 >
-                    Orders <ArrowRight className="size-3.5" aria-hidden="true" />
+                    Track deliveries <ArrowRight className="size-3.5" aria-hidden="true" />
                 </Link>
             </div>
         </section>
@@ -327,11 +332,13 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
     }, [recentOrders, search]);
 
     const segments = [
-        { label: 'Delivered', count: statusCounts.delivered, color: '#6d28d9' },
-        { label: 'In transit', count: statusCounts.inTransit, color: '#a78bfa' },
-        { label: 'Preparing', count: statusCounts.preparing, color: '#f97316' },
-        { label: 'Pending', count: statusCounts.pending, color: '#fbbf24' },
-        ...(statusCounts.cancelled > 0 ? [{ label: 'Cancelled', count: statusCounts.cancelled, color: '#94a3b8' }] : []),
+        { label: 'Delivered', count: statusCounts.delivered, color: '#6d28d9', status: 'delivered' },
+        { label: 'In transit', count: statusCounts.inTransit, color: '#a78bfa', status: 'in_transit' },
+        { label: 'Preparing', count: statusCounts.preparing, color: '#f97316', status: 'preparing' },
+        { label: 'Pending', count: statusCounts.pending, color: '#fbbf24', status: 'pending' },
+        ...(statusCounts.cancelled > 0
+            ? [{ label: 'Cancelled', count: statusCounts.cancelled, color: '#94a3b8', status: 'cancelled' }]
+            : []),
     ];
     const chartTotal = segments.reduce((total, segment) => total + segment.count, 0);
     let chartOffset = 0;
@@ -368,26 +375,19 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
                             const className = `flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                                 active
                                     ? 'bg-violet-700 text-white shadow-[0_6px_14px_rgba(109,40,217,0.22)]'
-                                    : href
-                                      ? 'text-slate-600 hover:bg-violet-50 hover:text-violet-800'
-                                      : 'cursor-not-allowed text-slate-400'
+                                    : 'text-slate-600 hover:bg-violet-50 hover:text-violet-800'
                             }`;
                             const content = (
                                 <>
                                     <Icon className="size-[18px] shrink-0" aria-hidden="true" />
                                     <span className="flex-1 text-left">{title}</span>
-                                    {!href && <span className="text-[9px] font-semibold tracking-wide uppercase">Soon</span>}
                                 </>
                             );
 
-                            return href ? (
+                            return (
                                 <Link key={title} href={href} aria-current={active ? 'page' : undefined} className={className}>
                                     {content}
                                 </Link>
-                            ) : (
-                                <div key={title} aria-disabled="true" title={`${title} page coming soon`} className={className}>
-                                    {content}
-                                </div>
                             );
                         })}
                     </nav>
@@ -431,17 +431,32 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
 
                 <div className="flex min-w-0 flex-1 flex-col">
                     <header className="flex h-[68px] items-center gap-3 border-b border-violet-100 bg-white/90 px-4 sm:px-6">
-                        <label className="relative w-full max-w-[440px]">
-                            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-violet-500" aria-hidden="true" />
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                placeholder="Search orders, customers, restaurants..."
-                                aria-label="Search recent orders"
-                                className="h-10 w-full rounded-xl border border-violet-100 bg-[#fbfaff] pr-4 pl-9 text-sm text-slate-700 transition outline-none placeholder:text-slate-400 focus:border-violet-300 focus:ring-4 focus:ring-violet-100"
-                            />
-                        </label>
+                        <form
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                router.get(route('tracking.index'), { search: search.trim(), status: 'all' });
+                            }}
+                            className="relative w-full max-w-[440px]"
+                        >
+                            <label className="relative block">
+                                <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-violet-500" aria-hidden="true" />
+                                <input
+                                    type="search"
+                                    value={search}
+                                    onChange={(event) => setSearch(event.target.value)}
+                                    placeholder="Search orders, customers, restaurants..."
+                                    aria-label="Search orders, customers, restaurants, and riders"
+                                    className="h-10 w-full rounded-xl border border-violet-100 bg-[#fbfaff] pr-11 pl-9 text-sm text-slate-700 transition outline-none placeholder:text-slate-400 focus:border-violet-300 focus:ring-4 focus:ring-violet-100"
+                                />
+                            </label>
+                            <button
+                                type="submit"
+                                aria-label="Search all dispatches"
+                                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-violet-600 hover:bg-violet-100 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+                            >
+                                <ArrowRight className="size-4" aria-hidden="true" />
+                            </button>
+                        </form>
                         <div className="ml-auto flex items-center gap-2 sm:gap-4">
                             <Link
                                 href={route('food-orders.index')}
@@ -471,22 +486,19 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
                         </div>
                     </header>
 
-                    <nav
-                        aria-label="Mobile navigation"
-                        className="flex gap-2 overflow-x-auto border-b border-violet-100 bg-white px-4 py-2 md:hidden"
-                    >
-                        <Link
-                            href={route('dashboard')}
-                            className="rounded-lg bg-violet-700 px-3 py-2 text-xs font-semibold whitespace-nowrap text-white"
-                        >
-                            Dashboard
-                        </Link>
-                        <Link
-                            href={route('food-orders.index')}
-                            className="rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap text-slate-600 hover:bg-violet-50"
-                        >
-                            Food Orders
-                        </Link>
+                    <nav aria-label="Mobile navigation" className="flex gap-2 overflow-x-auto border-b border-violet-100 bg-white px-4 py-2 md:hidden">
+                        {navigationItems.map(({ title, href, active }) => (
+                            <Link
+                                key={title}
+                                href={href}
+                                aria-current={active ? 'page' : undefined}
+                                className={`rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap ${
+                                    active ? 'bg-violet-700 font-semibold text-white' : 'text-slate-600 hover:bg-violet-50'
+                                }`}
+                            >
+                                {title}
+                            </Link>
+                        ))}
                         <Link
                             href={route('profile.edit')}
                             className="rounded-lg px-3 py-2 text-xs font-medium whitespace-nowrap text-slate-600 hover:bg-violet-50"
@@ -525,16 +537,17 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
                         </section>
 
                         <section aria-label="Order summary" className="grid grid-cols-2 gap-3 md:grid-cols-4">
-                            <MetricCard title="Total orders" value={stats.totalOrders} detail="All dispatches" icon={Package} tone="violet" />
+                            <MetricCard title="Total orders" value={stats.totalOrders} detail="All dispatches · View orders" icon={Package} tone="violet" href={route('food-orders.index')} />
                             <MetricCard
                                 title="Delivered"
                                 value={stats.deliveredOrders}
-                                detail={`Revenue ${currency.format(Number(stats.revenue))}`}
+                                detail={`Revenue ${currency.format(Number(stats.revenue))} · View deliveries`}
                                 icon={CheckCircle2}
                                 tone="green"
+                                href={route('tracking.index', { status: 'delivered' })}
                             />
-                            <MetricCard title="Pending" value={stats.pendingOrders} detail="Awaiting rider" icon={Clock3} tone="orange" />
-                            <MetricCard title="On delivery" value={stats.onDeliveryOrders} detail="Picked up" icon={Bike} tone="pink" />
+                            <MetricCard title="Pending" value={stats.pendingOrders} detail="Awaiting rider · Manage" icon={Clock3} tone="orange" href={route('tracking.index', { status: 'pending' })} />
+                            <MetricCard title="On delivery" value={stats.onDeliveryOrders} detail="Picked up · Track now" icon={Bike} tone="pink" href={route('tracking.index', { status: 'in_transit' })} />
                         </section>
 
                         <section className="grid gap-4 md:grid-cols-[minmax(0,1.3fr)_minmax(250px,1fr)]">
@@ -610,7 +623,12 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
                                                             className="border-b border-violet-50 text-slate-700 last:border-0 hover:bg-violet-50/40"
                                                         >
                                                             <td className="px-3 py-3.5">
-                                                                <span className="font-semibold text-slate-800">{order.dispatch_id}</span>
+                                                                <Link
+                                                                    href={route('tracking.index', { search: order.dispatch_id, status: 'all' })}
+                                                                    className="font-semibold text-slate-800 hover:text-violet-700 hover:underline"
+                                                                >
+                                                                    {order.dispatch_id}
+                                                                </Link>
                                                                 <span className="mt-1 block text-[10px] text-slate-400">
                                                                     {new Date(order.created_at).toLocaleDateString('en-PH', {
                                                                         month: 'short',
@@ -633,7 +651,7 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
                                                             </td>
                                                             <td className="px-2 py-3.5">
                                                                 <Link
-                                                                    href={route('food-orders.index')}
+                                                                    href={route('tracking.index', { search: order.dispatch_id, status: 'all' })}
                                                                     aria-label={`View ${order.dispatch_id}`}
                                                                     className="rounded-md p-1.5 text-slate-400 hover:bg-violet-100 hover:text-violet-700"
                                                                 >
@@ -674,19 +692,23 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
                                             const percentage = chartTotal ? Math.round((segment.count / chartTotal) * 100) : 0;
 
                                             return (
-                                                <div key={segment.label} className="flex items-center justify-between gap-3 text-xs">
+                                                <Link
+                                                    key={segment.label}
+                                                    href={route('tracking.index', { status: segment.status })}
+                                                    className="flex items-center justify-between gap-3 rounded-md text-xs hover:text-violet-800 focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:outline-none"
+                                                >
                                                     <span className="flex items-center gap-2 text-slate-600">
                                                         <span className="size-2 rounded-full" style={{ backgroundColor: segment.color }} />
                                                         {segment.label}
                                                     </span>
-                                                    <span className="font-semibold text-slate-800">{percentage}%</span>
-                                                </div>
+                                                    <span className="font-semibold text-slate-800">{percentage}% · {segment.count}</span>
+                                                </Link>
                                             );
                                         })}
                                     </div>
                                 </div>
                                 <Link
-                                    href={route('food-orders.index')}
+                                    href={route('tracking.index')}
                                     className="mt-5 flex items-center justify-between rounded-xl bg-violet-50 px-3 py-2.5 text-xs font-medium text-violet-800 transition hover:bg-violet-100"
                                 >
                                     Manage dispatches <ArrowRight className="size-4" aria-hidden="true" />

@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { BookOpen, ClipboardList, Folder, LayoutGrid } from 'lucide-react';
+import { Bike, BookOpen, ClipboardList, Folder, LayoutGrid, MapPin, Store, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -17,6 +17,26 @@ const mainNavItems: NavItem[] = [
         title: 'Food orders',
         url: '/food-orders',
         icon: ClipboardList,
+    },
+    {
+        title: 'Riders',
+        url: '/riders',
+        icon: Bike,
+    },
+    {
+        title: 'Restaurants',
+        url: '/restaurants',
+        icon: Store,
+    },
+    {
+        title: 'Customers',
+        url: '/customers',
+        icon: Users,
+    },
+    {
+        title: 'Tracking',
+        url: '/tracking',
+        icon: MapPin,
     },
 ];
 

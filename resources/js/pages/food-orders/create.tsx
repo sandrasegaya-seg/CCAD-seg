@@ -84,17 +84,17 @@ const capitalizeName = (value: string) =>
 export default function CreateFoodOrder({
     statuses: availableStatuses = statuses.map((status) => status.value),
     riders = [],
+    defaults = { customer_name: '', delivery_address: '', restaurant_name: '' },
 }: {
     statuses?: OrderStatus[];
     riders?: AvailableRider[];
+    defaults?: { customer_name: string; delivery_address: string; restaurant_name: string };
 }) {
-    console.log('Riders received from backend:', riders);
-
     const form = useForm<FoodOrderForm>({
         dispatch_id: '',
-        customer_name: '',
-        delivery_address: '',
-        restaurant_name: '',
+        customer_name: defaults.customer_name,
+        delivery_address: defaults.delivery_address,
+        restaurant_name: defaults.restaurant_name,
         rider_id: null, // Initialize as null
         delivery_fee: '0.00',
         dispatch_status: 'pending',

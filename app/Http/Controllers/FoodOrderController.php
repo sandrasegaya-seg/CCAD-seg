@@ -66,9 +66,17 @@ class FoodOrderController extends Controller
             ->get();
 
         if (!$request->expectsJson()) {
+            $customer = Customer::find($request->integer('customer_id'));
+            $restaurant = Restaurant::find($request->integer('restaurant_id'));
+
             return Inertia::render('food-orders/create', [
                 'statuses' => $statuses,
-                'riders' => $riders, 
+                'riders' => $riders,
+                'defaults' => [
+                    'customer_name' => $customer?->customer_name ?? '',
+                    'delivery_address' => $customer?->delivery_address ?? '',
+                    'restaurant_name' => $restaurant?->restaurant_name ?? '',
+                ],
             ]);
         }
 
