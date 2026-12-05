@@ -53,4 +53,3 @@ class FoodOrder extends Model
     }
 }
 
-//
