@@ -75,6 +75,14 @@ class DashboardTest extends TestCase
                 ->where('stats.activeOrders', 1)
                 ->where('stats.deliveredOrders', 1)
                 ->where('stats.revenue', 300)
+                ->where('stats.pendingOrders', 0)
+                ->where('stats.onDeliveryOrders', 0)
+                ->where('statusCounts.delivered', 1)
+                ->where('statusCounts.preparing', 1)
+                ->where('statusCounts.cancelled', 0)
+                ->has('weeklyOrders', 7)
+                ->where('weeklyOrders.6.orders', 1)
+                ->where('liveDelivery', null)
                 ->has('recentOrders', 2)
                 ->where('recentOrders.0.dispatch_id', 'FD-ACTIVE'));
     }

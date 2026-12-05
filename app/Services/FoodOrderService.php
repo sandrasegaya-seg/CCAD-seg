@@ -35,13 +35,13 @@ class FoodOrderService
             ]);
 
             // Use the selected rider if supplied; otherwise assign one automatically.
-            if (!empty($data['rider_id'])) {
+            if (! empty($data['rider_id'])) {
                 $rider = Rider::query()
                     ->where('is_available', true)
                     ->lockForUpdate()
                     ->find($data['rider_id']);
 
-                if (!$rider) {
+                if (! $rider) {
                     throw ValidationException::withMessages([
                         'rider_id' => [
                             'The selected rider is unavailable. Please choose another rider.',
@@ -154,7 +154,7 @@ class FoodOrderService
                         ->lockForUpdate()
                         ->find($data['rider_id']);
 
-                    if (!$rider) {
+                    if (! $rider) {
                         throw ValidationException::withMessages([
                             'rider_id' => [
                                 'The selected rider is unavailable. Please choose another rider.',
@@ -166,7 +166,7 @@ class FoodOrderService
                 }
             } elseif (
                 in_array($order->dispatch_status, ['pending', 'assigned'], true)
-                && !$order->rider_id
+                && ! $order->rider_id
             ) {
                 $rider = $this->assignRider();
 
@@ -214,16 +214,66 @@ class FoodOrderService
             'out_for_delivery',
         ];
 
+        $statusCounts = FoodOrder::query()
+            ->selectRaw('dispatch_status, COUNT(*) as aggregate')
+            ->groupBy('dispatch_status')
+            ->pluck('aggregate', 'dispatch_status')
+            ->all();
+
+        $today = now()->startOfDay();
+        $ordersByDate = FoodOrder::query()
+            ->where('created_at', '>=', $today->copy()->subDays(6))
+            ->get(['created_at', 'dispatch_status'])
+            ->groupBy(fn (FoodOrder $order): string => $order->created_at->toDateString());
+
         return [
             'stats' => [
                 'totalOrders' => FoodOrder::count(),
                 'activeOrders' => FoodOrder::whereIn('dispatch_status', $activeStatuses)->count(),
                 'deliveredOrders' => FoodOrder::where('dispatch_status', 'delivered')->count(),
+                'pendingOrders' => $statusCounts['pending'] ?? 0,
+                'onDeliveryOrders' => ($statusCounts['picked_up'] ?? 0)
+                    + ($statusCounts['out_for_delivery'] ?? 0),
                 'revenue' => FoodOrder::where('dispatch_status', 'delivered')->sum('total_bill'),
             ],
+            'statusCounts' => [
+                'delivered' => $statusCounts['delivered'] ?? 0,
+                'inTransit' => ($statusCounts['picked_up'] ?? 0)
+                    + ($statusCounts['out_for_delivery'] ?? 0),
+                'preparing' => ($statusCounts['assigned'] ?? 0)
+                    + ($statusCounts['preparing'] ?? 0),
+                'pending' => $statusCounts['pending'] ?? 0,
+                'cancelled' => $statusCounts['cancelled'] ?? 0,
+            ],
+            'weeklyOrders' => collect(range(6, 0))
+                ->map(function (int $daysAgo) use ($today, $ordersByDate): array {
+                    $date = $today->copy()->subDays($daysAgo);
+                    $orders = $ordersByDate->get($date->toDateString(), collect());
+
+                    return [
+                        'day' => $date->format('D'),
+                        'orders' => $orders->count(),
+                        'delivered' => $orders->where('dispatch_status', 'delivered')->count(),
+                    ];
+                })
+                ->all(),
+            'liveDelivery' => FoodOrder::with([
+                'customer:id,customer_name',
+                'rider:id,rider_name',
+            ])
+                ->whereIn('dispatch_status', ['picked_up', 'out_for_delivery'])
+                ->latest()
+                ->first([
+                    'id',
+                    'dispatch_id',
+                    'customer_id',
+                    'rider_id',
+                    'dispatch_status',
+                ]),
             'recentOrders' => FoodOrder::with([
                 'customer:id,customer_name',
                 'restaurant:id,restaurant_name',
+                'items:id,food_order_id,menu_item_name',
             ])
                 ->latest()
                 ->limit(5)
@@ -238,6 +288,7 @@ class FoodOrderService
                 ]),
         ];
     }
+
     private function assignRider(): ?Rider
     {
         return Rider::query()
@@ -252,8 +303,7 @@ class FoodOrderService
         $subtotal = $order->items()
             ->get()
             ->sum(
-                fn(OrderItem $item) =>
-                    (float) $item->item_price * $item->quantity
+                fn (OrderItem $item) => (float) $item->item_price * $item->quantity
             );
 
         $subtotal = round($subtotal, 2);
@@ -276,7 +326,7 @@ class FoodOrderService
 
         return preg_replace_callback(
             "/(^|[\\s'-])(\\p{Ll})/u",
-            fn(array $matches): string => $matches[1] . mb_strtoupper($matches[2]),
+            fn (array $matches): string => $matches[1].mb_strtoupper($matches[2]),
             $cleaned
         ) ?? $cleaned;
     }
