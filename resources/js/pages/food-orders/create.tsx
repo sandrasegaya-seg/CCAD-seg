@@ -19,7 +19,6 @@ type OrderItem = {
 };
 
 type FoodOrderForm = {
-    dispatch_id: string;
     customer_name: string;
     delivery_address: string;
     restaurant_name: string;
@@ -91,7 +90,6 @@ export default function CreateFoodOrder({
     defaults?: { customer_name: string; delivery_address: string; restaurant_name: string };
 }) {
     const form = useForm<FoodOrderForm>({
-        dispatch_id: '',
         customer_name: defaults.customer_name,
         delivery_address: defaults.delivery_address,
         restaurant_name: defaults.restaurant_name,
@@ -158,22 +156,16 @@ export default function CreateFoodOrder({
                                     </span>
                                     <div>
                                         <CardTitle className="text-lg">Order information</CardTitle>
-                                        <CardDescription>Set a dispatch reference and choose the current status.</CardDescription>
+                                        <CardDescription>Your dispatch reference is generated automatically when you save.</CardDescription>
                                     </div>
                                 </div>
                             </CardHeader>
                             <CardContent className="grid gap-5 sm:grid-cols-2">
                                 <div className="grid gap-2">
-                                    <Label htmlFor="dispatch_id">Dispatch ID</Label>
-                                    <Input
-                                        id="dispatch_id"
-                                        value={form.data.dispatch_id}
-                                        onChange={(event) => form.setData('dispatch_id', event.target.value)}
-                                        placeholder="e.g. FD-2026-001"
-                                        maxLength={100}
-                                        required
-                                    />
-                                    <InputError message={form.errors.dispatch_id} />
+                                    <Label>Dispatch ID</Label>
+                                    <div className="bg-muted/40 flex min-h-10 items-center rounded-md border px-3 text-sm text-muted-foreground">
+                                         (e.g. FD-{new Date().getFullYear()}-001)
+                                    </div>
                                 </div>
                                 <div className="grid gap-2">
                                     <Label htmlFor="dispatch_status">Status</Label>
@@ -246,14 +238,18 @@ export default function CreateFoodOrder({
                                         onChange={(event) => form.setData('rider_id', event.target.value || null)}
                                         className="border-input bg-background focus-visible:ring-ring mt-1 block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus-visible:ring-2 focus-visible:outline-none"
                                     >
-                                        <option value="">Select a rider (or leave blank for random)</option>
-                                        {riders &&
-                                            riders.map((rider) => (
-                                                <option key={rider.id} value={rider.id}>
-                                                    {rider.rider_name}
-                                                </option>
-                                            ))}
+                                        <option value="">Random available rider</option>
+                                        {riders.map((rider) => (
+                                            <option key={rider.id} value={rider.id}>
+                                                {rider.rider_name}
+                                            </option>
+                                        ))}
                                     </select>
+                                    <p className="text-muted-foreground text-xs">
+                                        {riders.length > 0
+                                            ? 'Choose a rider by name or let the system randomly assign an available rider.'
+                                            : 'No riders are available right now. The order will wait for a rider.'}
+                                    </p>
                                     <InputError message={form.errors.rider_id} />
                                 </div>
 

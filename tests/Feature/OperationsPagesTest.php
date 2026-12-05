@@ -29,9 +29,9 @@ class OperationsPagesTest extends TestCase
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('riders/index')
-                ->where('summary.total', 1)
-                ->where('riders.data.0.rider_name', 'Taylor Rider')
-                ->where('riders.data.0.is_available', true));
+                ->where('summary.total', 3)
+                ->where('riders.data.2.rider_name', 'Taylor Rider')
+                ->where('riders.data.2.is_available', true));
 
         $this->put("/riders/{$rider->id}", ['is_available' => false])
             ->assertRedirect('/riders');

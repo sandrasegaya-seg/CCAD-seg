@@ -14,7 +14,9 @@ class FoodOrderService
 {
     public function create(array $data): FoodOrder
     {
-        return DB::connection()->transaction(function () use ($data) {
+        $connection = DB::connection();
+
+        return $connection->transaction(function () use ($data, $connection) {
             $customerName = $this->cleanName(
                 $data['customer_name'],
                 'customer_name'
@@ -55,11 +57,14 @@ class FoodOrderService
             $status = $data['dispatch_status']
                 ?? ($rider ? 'assigned' : 'pending');
 
+            if ($rider && $status === 'pending') {
+                $status = 'assigned';
+            }
+
             $order = FoodOrder::create([
-                'dispatch_id' => $this->cleanText(
-                    $data['dispatch_id'],
-                    'dispatch_id'
-                ),
+                'dispatch_id' => ! empty($data['dispatch_id'])
+                    ? $this->cleanText($data['dispatch_id'], 'dispatch_id')
+                    : $this->nextDispatchId($connection),
                 'customer_id' => $customer->id,
                 'restaurant_id' => $restaurant->id,
                 'rider_id' => $rider?->id,
@@ -296,6 +301,28 @@ class FoodOrderService
             ->inRandomOrder()
             ->lockForUpdate()
             ->first();
+    }
+
+    private function nextDispatchId(\Illuminate\Database\Connection $connection): string
+    {
+        $year = (int) now()->format('Y');
+
+        $connection->table('dispatch_id_sequences')->insertOrIgnore([
+            'year' => $year,
+            'last_number' => 0,
+        ]);
+        do {
+            $connection->table('dispatch_id_sequences')
+                ->where('year', $year)
+                ->increment('last_number');
+
+            $number = $connection->table('dispatch_id_sequences')
+                ->where('year', $year)
+                ->value('last_number');
+            $dispatchId = sprintf('FD-%d-%03d', $year, $number);
+        } while ($connection->table('food_orders')->where('dispatch_id', $dispatchId)->exists());
+
+        return $dispatchId;
     }
 
     private function recalculate(FoodOrder $order): void

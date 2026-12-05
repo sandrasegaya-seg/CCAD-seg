@@ -20,7 +20,8 @@ class StoreFoodOrderRequest extends FormRequest
     {
         return [
             'dispatch_id' => [
-                'required',
+                'sometimes',
+                'nullable',
                 'string',
                 'max:100',
                 'unique:food_orders,dispatch_id',
@@ -113,7 +114,6 @@ class StoreFoodOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'dispatch_id.required' => 'A dispatch ID is required.',
             'dispatch_id.unique' => 'This dispatch ID is already in use.',
             'customer_name.required' => 'A customer name is required.',
             'delivery_address.required' => 'A delivery address is required.',

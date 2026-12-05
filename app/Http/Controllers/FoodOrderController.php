@@ -61,8 +61,8 @@ class FoodOrderController extends Controller
         ];
 
         $riders = Rider::select('id', 'rider_name')
+            ->where('is_available', true)
             ->orderBy('rider_name')
-            ->limit(100)
             ->get();
 
         if (!$request->expectsJson()) {

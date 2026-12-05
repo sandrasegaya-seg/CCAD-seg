@@ -516,10 +516,6 @@ export default function Dashboard({ stats, recentOrders, weeklyOrders, statusCou
                                     Welcome back, <span className="font-semibold">{name}</span>! 👋
                                 </p>
                             </div>
-                            <span className="absolute top-4 right-5 z-10 inline-flex items-center gap-2 rounded-full border border-violet-200/80 bg-white/75 px-3 py-1.5 text-[10px] font-semibold text-violet-800 shadow-sm sm:right-[35%]">
-                                <span className="size-1.5 rounded-full bg-violet-600" />
-                                System: 60% complete
-                            </span>
                             <div className="absolute inset-y-0 right-0 hidden w-[48%] overflow-hidden sm:block" aria-hidden="true">
                                 <div className="absolute right-10 -bottom-16 size-56 rounded-full bg-white/30" />
                                 <div className="absolute right-32 -bottom-24 size-64 rounded-full border-[18px] border-white/25" />

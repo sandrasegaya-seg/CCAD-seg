@@ -7,7 +7,8 @@ export default function AppLogo() {
                 <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
             </div>
             <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="mb-0.5 truncate leading-none font-semibold">Laravel Starter Kit</span>
+                <span className="truncate leading-none font-semibold">FoodDelivery</span>
+                <span className="mt-1 truncate text-[10px] leading-none text-muted-foreground">Order · Dispatch · Deliver</span>
             </div>
         </>
     );

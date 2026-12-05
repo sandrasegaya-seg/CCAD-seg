@@ -13,22 +13,22 @@ class FoodOrderRiderSelectionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_create_form_lists_all_riders(): void
+    public function test_create_form_lists_only_available_riders(): void
     {
         $this->actingAs(User::factory()->create());
 
         $availableRider = Rider::create(['rider_name' => 'Available Rider', 'is_available' => true]);
-        $unavailableRider = Rider::create(['rider_name' => 'Unavailable Rider', 'is_available' => false]);
+        Rider::create(['rider_name' => 'Unavailable Rider', 'is_available' => false]);
 
         $this->get('/food-orders/create')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
                 ->component('food-orders/create')
-                ->has('riders', 2)
-                ->where('riders.0.id', $availableRider->id)
-                ->where('riders.0.rider_name', 'Available Rider')
-                ->where('riders.1.id', $unavailableRider->id)
-                ->where('riders.1.rider_name', 'Unavailable Rider'));
+                ->has('riders', 3)
+                ->where('riders.0.rider_name', 'Arjay Salanap')
+                ->where('riders.1.id', $availableRider->id)
+                ->where('riders.1.rider_name', 'Available Rider')
+                ->where('riders.2.rider_name', 'Jorey Caro'));
     }
 
     public function test_customer_can_select_an_available_rider_or_receive_an_automatic_assignment(): void
@@ -37,6 +37,8 @@ class FoodOrderRiderSelectionTest extends TestCase
 
         $selectedRider = Rider::create(['rider_name' => 'Selected Rider', 'is_available' => true]);
         $automaticRider = Rider::create(['rider_name' => 'Automatic Rider', 'is_available' => true]);
+        Rider::whereIn('rider_name', ['Jorey Caro', 'Arjay Salanap'])
+            ->update(['is_available' => false]);
 
         $this->post('/food-orders', $this->orderData('FD-SELECTED-RIDER', $selectedRider->id))
             ->assertRedirect('/food-orders');
@@ -51,10 +53,9 @@ class FoodOrderRiderSelectionTest extends TestCase
         $this->post('/food-orders', $this->orderData('FD-AUTO-RIDER', null))
             ->assertRedirect('/food-orders');
 
-        $this->assertSame(
-            $automaticRider->id,
-            FoodOrder::where('dispatch_id', 'FD-AUTO-RIDER')->value('rider_id')
-        );
+        $autoAssignedOrder = FoodOrder::where('dispatch_id', 'FD-AUTO-RIDER')->firstOrFail();
+        $this->assertSame($automaticRider->id, $autoAssignedOrder->rider_id);
+        $this->assertSame('assigned', $autoAssignedOrder->dispatch_status);
     }
 
     public function test_unavailable_riders_cannot_be_selected(): void
@@ -68,6 +69,23 @@ class FoodOrderRiderSelectionTest extends TestCase
             ->assertSessionHasErrors('rider_id');
 
         $this->assertDatabaseMissing('food_orders', ['dispatch_id' => 'FD-UNAVAILABLE-RIDER']);
+    }
+
+    public function test_rider_seeder_adds_the_two_default_riders_idempotently(): void
+    {
+        $seeder = new \Database\Seeders\RiderSeeder();
+        $seeder->run();
+        $seeder->run();
+
+        $this->assertDatabaseHas('riders', [
+            'rider_name' => 'Jorey Caro',
+            'is_available' => true,
+        ]);
+        $this->assertDatabaseHas('riders', [
+            'rider_name' => 'Arjay Salanap',
+            'is_available' => true,
+        ]);
+        $this->assertSame(2, Rider::whereIn('rider_name', ['Jorey Caro', 'Arjay Salanap'])->count());
     }
 
     public function test_customer_can_assign_or_unassign_a_rider_when_updating_an_order(): void
