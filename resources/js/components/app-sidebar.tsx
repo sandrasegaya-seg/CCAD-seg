@@ -55,7 +55,7 @@ const footerNavItems: NavItem[] = [
 
 export function AppSidebar() {
     return (
-        <Sidebar collapsible="icon" variant="inset">
+        <Sidebar collapsible="icon" variant="sidebar" className="border-r border-violet-100">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>

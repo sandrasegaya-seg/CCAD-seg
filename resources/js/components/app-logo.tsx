@@ -1,15 +1,15 @@
-import AppLogoIcon from './app-logo-icon';
+import { Bike } from 'lucide-react';
 
 export default function AppLogo() {
     return (
-        <>
-            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
-                <AppLogoIcon className="size-5 fill-current text-white dark:text-black" />
+        <div className="flex min-w-0 items-center gap-2">
+            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
+                <Bike className="size-5" />
             </div>
-            <div className="ml-1 grid flex-1 text-left text-sm">
-                <span className="truncate leading-none font-semibold">FoodDelivery</span>
-                <span className="mt-1 truncate text-[10px] leading-none text-muted-foreground">Order · Dispatch · Deliver</span>
+            <div className="grid min-w-0 flex-1 text-left">
+                <span className="truncate text-sm leading-tight font-semibold text-violet-950">FoodDelivery</span>
+                <span className="text-muted-foreground truncate text-[9px] leading-tight">Order · Dispatch · Deliver</span>
             </div>
-        </>
+        </div>
     );
 }
