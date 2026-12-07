@@ -4,7 +4,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { ClipboardList, LayoutGrid } from 'lucide-react';
+import { Bike, ClipboardList, LayoutGrid, MapPin, Settings, Store, Users } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -18,13 +18,39 @@ const mainNavItems: NavItem[] = [
         url: '/food-orders',
         icon: ClipboardList,
     },
+    {
+        title: 'Riders',
+        url: '/riders',
+        icon: Bike,
+    },
+    {
+        title: 'Restaurants',
+        url: '/restaurants',
+        icon: Store,
+    },
+    {
+        title: 'Customers',
+        url: '/customers',
+        icon: Users,
+    },
+    {
+        title: 'Tracking',
+        url: '/tracking',
+        icon: MapPin,
+    },
 ];
 
-const footerNavItems: NavItem[] = [];
+const footerNavItems: NavItem[] = [
+    {
+        title: 'Settings',
+        url: '/settings/profile',
+        icon: Settings,
+    },
+];
 
 export function AppSidebar() {
     return (
-        <Sidebar collapsible="icon" variant="inset">
+        <Sidebar collapsible="icon" variant="sidebar" className="border-r border-violet-100">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>

@@ -30,7 +30,11 @@ class DashboardTest extends TestCase
                 ->where('stats.totalOrders', 0)
                 ->where('stats.activeOrders', 0)
                 ->where('stats.deliveredOrders', 0)
+                ->where('stats.pendingOrders', 0)
+                ->where('stats.onDeliveryOrders', 0)
                 ->where('stats.revenue', 0)
+                ->has('activity', 7)
+                ->where('statusCounts.delivered', 0)
                 ->has('recentOrders', 0));
     }
 
@@ -74,7 +78,14 @@ class DashboardTest extends TestCase
                 ->where('stats.totalOrders', 2)
                 ->where('stats.activeOrders', 1)
                 ->where('stats.deliveredOrders', 1)
+                ->where('stats.pendingOrders', 0)
+                ->where('stats.onDeliveryOrders', 0)
                 ->where('stats.revenue', 300)
+                ->where('activity.5.orders', 1)
+                ->where('activity.5.delivered', 1)
+                ->where('activity.6.orders', 1)
+                ->where('statusCounts.delivered', 1)
+                ->where('statusCounts.preparing', 1)
                 ->has('recentOrders', 2)
                 ->where('recentOrders.0.dispatch_id', 'FD-ACTIVE'));
     }

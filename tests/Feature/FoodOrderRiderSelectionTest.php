@@ -7,6 +7,7 @@ use App\Models\Rider;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use Database\Seeders\RiderSeeder;
 use Tests\TestCase;
 
 class FoodOrderRiderSelectionTest extends TestCase
@@ -27,6 +28,20 @@ class FoodOrderRiderSelectionTest extends TestCase
                 ->has('riders', 1)
                 ->where('riders.0.id', $availableRider->id)
                 ->where('riders.0.rider_name', 'Available Rider'));
+    }
+
+    public function test_seeded_riders_are_available_in_the_create_form(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $this->seed(RiderSeeder::class);
+
+        $this->get('/food-orders/create')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('food-orders/create')
+                ->has('riders', 2)
+                ->where('riders.0.rider_name', 'Arjay Salanap')
+                ->where('riders.1.rider_name', 'Jorey Caro'));
     }
 
     public function test_customer_can_select_an_available_rider_or_receive_an_automatic_assignment(): void

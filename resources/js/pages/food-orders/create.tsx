@@ -89,8 +89,6 @@ export default function CreateFoodOrder({
     riders?: AvailableRider[];
     nextDispatchId: string;
 }) {
-    console.log('Riders received from backend:', riders);
-
     const form = useForm<FoodOrderForm>({
         customer_name: '',
         delivery_address: '',
@@ -167,7 +165,7 @@ export default function CreateFoodOrder({
                                     <Label htmlFor="dispatch_id">Dispatch ID</Label>
                                     <output
                                         id="dispatch_id"
-                                        className="flex h-10 w-full items-center rounded-md border border-input bg-muted px-3 py-2 text-sm text-muted-foreground"
+                                        className="border-input bg-muted text-muted-foreground flex h-10 w-full items-center rounded-md border px-3 py-2 text-sm"
                                     >
                                         {nextDispatchId}
                                     </output>
@@ -243,7 +241,7 @@ export default function CreateFoodOrder({
                                         onChange={(event) => form.setData('rider_id', event.target.value || null)}
                                         className="border-input bg-background focus-visible:ring-ring mt-1 block w-full rounded-md border px-3 py-2 text-sm shadow-sm focus-visible:ring-2 focus-visible:outline-none"
                                     >
-                                        <option value="">Randomly assign an available rider</option>
+                                        <option value="">Random available rider</option>
                                         {riders &&
                                             riders.map((rider) => (
                                                 <option key={rider.id} value={rider.id}>

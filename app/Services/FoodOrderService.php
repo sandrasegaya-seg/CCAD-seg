@@ -276,16 +276,52 @@ class FoodOrderService
             'out_for_delivery',
         ];
 
+        $today = now()->startOfDay();
+        $activityStart = $today->copy()->subDays(6);
+        $activityByDate = FoodOrder::query()
+            ->where('created_at', '>=', $activityStart)
+            ->get(['created_at', 'dispatch_status'])
+            ->groupBy(fn (FoodOrder $order) => $order->created_at->toDateString());
+        $activity = collect(range(0, 6))
+            ->map(function (int $daysAgo) use ($today, $activityByDate): array {
+                $date = $today->copy()->subDays(6 - $daysAgo);
+                $orders = $activityByDate->get($date->toDateString(), collect());
+
+                return [
+                    'date' => $date->toDateString(),
+                    'label' => $date->format('D'),
+                    'orders' => $orders->count(),
+                    'delivered' => $orders->where('dispatch_status', 'delivered')->count(),
+                ];
+            })
+            ->all();
+
+        $statusCounts = FoodOrder::query()
+            ->selectRaw('dispatch_status, COUNT(*) as aggregate')
+            ->groupBy('dispatch_status')
+            ->pluck('aggregate', 'dispatch_status');
+
         return [
             'stats' => [
                 'totalOrders' => FoodOrder::count(),
                 'activeOrders' => FoodOrder::whereIn('dispatch_status', $activeStatuses)->count(),
                 'deliveredOrders' => FoodOrder::where('dispatch_status', 'delivered')->count(),
+                'pendingOrders' => FoodOrder::whereIn('dispatch_status', ['pending', 'assigned'])->count(),
+                'onDeliveryOrders' => FoodOrder::whereIn('dispatch_status', ['picked_up', 'out_for_delivery'])->count(),
                 'revenue' => FoodOrder::where('dispatch_status', 'delivered')->sum('total_bill'),
+            ],
+            'activity' => $activity,
+            'statusCounts' => [
+                'delivered' => (int) $statusCounts->get('delivered', 0),
+                'inTransit' => (int) ($statusCounts->get('picked_up', 0) + $statusCounts->get('out_for_delivery', 0)),
+                'preparing' => (int) $statusCounts->get('preparing', 0),
+                'pending' => (int) ($statusCounts->get('pending', 0) + $statusCounts->get('assigned', 0)),
+                'cancelled' => (int) $statusCounts->get('cancelled', 0),
             ],
             'recentOrders' => FoodOrder::with([
                 'customer:id,customer_name',
                 'restaurant:id,restaurant_name',
+                'items:id,food_order_id,menu_item_name,quantity',
             ])
                 ->latest()
                 ->limit(5)

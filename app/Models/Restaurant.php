@@ -18,4 +18,3 @@ class Restaurant extends Model
     }
 }
 
-//

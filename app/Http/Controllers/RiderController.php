@@ -8,6 +8,8 @@ use App\Models\Rider;
 use App\Services\RiderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
 
 class RiderController extends Controller
 {
@@ -16,7 +18,7 @@ class RiderController extends Controller
     ) {
     }
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request): JsonResponse|Response
     {
         $riders = Rider::withCount([
             'foodOrders as active_dispatches_count' => function ($query) {
@@ -32,7 +34,13 @@ class RiderController extends Controller
             ->orderBy('rider_name')
             ->paginate($request->integer('per_page', 10));
 
-        return response()->json($riders);
+        if ($request->expectsJson()) {
+            return response()->json($riders);
+        }
+
+        return Inertia::render('riders/index', [
+            'riders' => $riders,
+        ]);
     }
 
     public function create(): JsonResponse
