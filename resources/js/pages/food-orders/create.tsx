@@ -382,7 +382,7 @@ export default function CreateFoodOrder({
                                                     </option>
                                                     {menuItems.map((menuItem) => (
                                                         <option key={menuItem.name} value={menuItem.name}>
-                                                            {menuItem.name} — {currency.format(Number(menuItem.price))}
+                                                            {menuItem.name}
                                                         </option>
                                                     ))}
                                                     {item.menu_item_name && !menuItems.some((menuItem) => menuItem.name === item.menu_item_name) && (
