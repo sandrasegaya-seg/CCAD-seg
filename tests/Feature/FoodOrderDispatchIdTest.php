@@ -2,9 +2,9 @@
 
 namespace Tests\Feature;
 
-use App\Models\FoodOrder;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class FoodOrderDispatchIdTest extends TestCase
@@ -14,13 +14,20 @@ class FoodOrderDispatchIdTest extends TestCase
     public function test_dispatch_ids_are_generated_sequentially_when_orders_are_created(): void
     {
         $this->actingAs(User::factory()->create());
+        $year = now()->format('Y');
 
+        $this->get('/food-orders/create')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('nextDispatchId', "FD-{$year}-001"));
         $this->post('/food-orders', $this->orderData('First Customer'))
             ->assertRedirect('/food-orders');
+        $this->get('/food-orders/create')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('nextDispatchId', "FD-{$year}-002"));
         $this->post('/food-orders', $this->orderData('Second Customer'))
             ->assertRedirect('/food-orders');
-
-        $year = now()->format('Y');
 
         $this->assertDatabaseHas('food_orders', [
             'dispatch_id' => "FD-{$year}-001",
@@ -40,6 +47,10 @@ class FoodOrderDispatchIdTest extends TestCase
             'dispatch_id' => "FD-{$year}-001",
         ])->assertRedirect('/food-orders');
 
+        $this->get('/food-orders/create')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('nextDispatchId', "FD-{$year}-002"));
         $this->post('/food-orders', $this->orderData('Next Customer'))
             ->assertRedirect('/food-orders');
 

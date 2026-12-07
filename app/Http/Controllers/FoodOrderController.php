@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
+
 use App\Http\Requests\StoreFoodOrderRequest;
 use App\Http\Requests\UpdateFoodOrderRequest;
 use App\Models\Customer;
@@ -18,8 +19,7 @@ class FoodOrderController extends Controller
 {
     public function __construct(
         private FoodOrderService $foodOrderService
-    ) {
-    }
+    ) {}
 
     /**
      * Display the food orders table.
@@ -43,7 +43,7 @@ class FoodOrderController extends Controller
             ->paginate($request->integer('per_page', 10))
             ->withQueryString();
 
-        if (!$request->expectsJson()) {
+        if (! $request->expectsJson()) {
             return Inertia::render('food-orders/index', [
                 'foodOrders' => $orders,
                 'archived' => $archived,
@@ -64,13 +64,14 @@ class FoodOrderController extends Controller
             ->orderBy('rider_name')
             ->get();
 
-        if (!$request->expectsJson()) {
+        if (! $request->expectsJson()) {
             $customer = Customer::find($request->integer('customer_id'));
             $restaurant = Restaurant::find($request->integer('restaurant_id'));
 
             return Inertia::render('food-orders/create', [
                 'statuses' => $this->statuses(),
                 'riders' => $riders,
+                'nextDispatchId' => $this->foodOrderService->nextDispatchIdPreview(),
                 'defaults' => [
                     'customer_name' => $customer?->customer_name ?? '',
                     'delivery_address' => $customer?->delivery_address ?? '',
@@ -88,7 +89,6 @@ class FoodOrderController extends Controller
             ->orderBy('restaurant_name')
             ->limit(100)
             ->get();
-
 
         return response()->json([
             'customers' => $customers,
@@ -108,7 +108,7 @@ class FoodOrderController extends Controller
             $request->validated()
         );
 
-        if (!$request->expectsJson()) {
+        if (! $request->expectsJson()) {
             return redirect()
                 ->route('food-orders.index')
                 ->with('success', 'Food order created successfully.');
@@ -134,7 +134,7 @@ class FoodOrderController extends Controller
             $request->validated()
         );
 
-        if (!$request->expectsJson()) {
+        if (! $request->expectsJson()) {
             return redirect()
                 ->route('food-orders.index')
                 ->with('success', 'Food order updated successfully.');

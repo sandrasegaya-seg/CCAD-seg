@@ -92,11 +92,13 @@ export default function CreateFoodOrder({
     riders = [],
     defaults = { customer_name: '', delivery_address: '', restaurant_name: '' },
     foodOrder,
+    nextDispatchId,
 }: {
     statuses?: OrderStatus[];
     riders?: AvailableRider[];
     defaults?: { customer_name: string; delivery_address: string; restaurant_name: string };
     foodOrder?: EditableFoodOrder;
+    nextDispatchId?: string;
 }) {
     const isEditing = Boolean(foodOrder);
     const breadcrumbs: BreadcrumbItem[] = [
@@ -160,7 +162,9 @@ export default function CreateFoodOrder({
                             <p className="text-primary text-sm font-medium">Order management</p>
                             <h1 className="mt-1 text-3xl font-semibold tracking-tight">{isEditing ? 'Edit food order' : 'Create food order'}</h1>
                             <p className="text-muted-foreground mt-2">
-                                {isEditing ? `Update delivery details for ${foodOrder?.dispatch_id}.` : 'Add the delivery details and items for this order.'}
+                                {isEditing
+                                    ? `Update delivery details for ${foodOrder?.dispatch_id}.`
+                                    : 'Add the delivery details and items for this order.'}
                             </p>
                         </div>
                     </div>
@@ -184,16 +188,18 @@ export default function CreateFoodOrder({
                                     <div>
                                         <CardTitle className="text-lg">Order information</CardTitle>
                                         <CardDescription>
-                                            {isEditing ? 'The dispatch reference stays the same when you update an order.' : 'Your dispatch reference is generated automatically when you save.'}
+                                            {isEditing
+                                                ? 'The dispatch reference stays the same when you update an order.'
+                                                : 'Preview of the next ID; the final ID is assigned when you save.'}
                                         </CardDescription>
                                     </div>
                                 </div>
                             </CardHeader>
                             <CardContent className="grid gap-5 sm:grid-cols-2">
                                 <div className="grid gap-2">
-                                    <Label>Dispatch ID</Label>
-                                    <div className="bg-muted/40 flex min-h-10 items-center rounded-md border px-3 text-sm text-muted-foreground">
-                                         {foodOrder?.dispatch_id ?? `(e.g. FD-${new Date().getFullYear()}-001)`}
+                                    <Label>{isEditing ? 'Dispatch ID' : 'Next dispatch ID'}</Label>
+                                    <div className="bg-muted/40 text-foreground flex min-h-10 items-center rounded-md border px-3 font-mono text-sm font-medium">
+                                        {foodOrder?.dispatch_id ?? nextDispatchId ?? 'Assigned automatically on save'}
                                     </div>
                                 </div>
                                 <div className="grid gap-2">
@@ -270,7 +276,8 @@ export default function CreateFoodOrder({
                                         <option value="">Random available rider</option>
                                         {riders.map((rider) => (
                                             <option key={rider.id} value={rider.id}>
-                                                {rider.rider_name}{rider.is_available === false ? ' (currently unavailable)' : ''}
+                                                {rider.rider_name}
+                                                {rider.is_available === false ? ' (currently unavailable)' : ''}
                                             </option>
                                         ))}
                                     </select>
@@ -441,10 +448,18 @@ export default function CreateFoodOrder({
                                     <InputError message={form.errors['total_bill' as keyof typeof form.errors]} />
                                 </div>
                                 <Button type="submit" className="w-full" disabled={form.processing}>
-                                    {form.processing ? (isEditing ? 'Saving changes…' : 'Creating order…') : (isEditing ? 'Save changes' : 'Create order')}
+                                    {form.processing
+                                        ? isEditing
+                                            ? 'Saving changes…'
+                                            : 'Creating order…'
+                                        : isEditing
+                                          ? 'Save changes'
+                                          : 'Create order'}
                                 </Button>
                                 <p className="text-muted-foreground text-center text-xs">
-                                    {isEditing ? 'Review all changes before saving this order.' : 'You can review and update the order after creation.'}
+                                    {isEditing
+                                        ? 'Review all changes before saving this order.'
+                                        : 'You can review and update the order after creation.'}
                                 </p>
                             </CardContent>
                         </Card>

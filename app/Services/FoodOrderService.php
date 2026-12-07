@@ -7,11 +7,28 @@ use App\Models\FoodOrder;
 use App\Models\OrderItem;
 use App\Models\Restaurant;
 use App\Models\Rider;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class FoodOrderService
 {
+    public function nextDispatchIdPreview(): string
+    {
+        $connection = DB::connection();
+        $year = (int) now()->format('Y');
+        $number = (int) $connection->table('dispatch_id_sequences')
+            ->where('year', $year)
+            ->value('last_number');
+
+        do {
+            $number++;
+            $dispatchId = sprintf('FD-%d-%03d', $year, $number);
+        } while ($connection->table('food_orders')->where('dispatch_id', $dispatchId)->exists());
+
+        return $dispatchId;
+    }
+
     public function create(array $data): FoodOrder
     {
         $connection = DB::connection();
@@ -324,7 +341,7 @@ class FoodOrderService
             ->first();
     }
 
-    private function nextDispatchId(\Illuminate\Database\Connection $connection): string
+    private function nextDispatchId(Connection $connection): string
     {
         $year = (int) now()->format('Y');
 
