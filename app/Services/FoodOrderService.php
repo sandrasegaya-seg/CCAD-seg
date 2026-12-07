@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Customer;
 use App\Models\FoodOrder;
+use App\Models\MenuItem;
 use App\Models\OrderItem;
 use App\Models\Restaurant;
 use App\Models\Rider;
@@ -92,12 +93,14 @@ class FoodOrderService
             ]);
 
             foreach ($data['items'] as $index => $item) {
+                $menuItemName = $this->cleanText(
+                    $item['menu_item_name'],
+                    "items.{$index}.menu_item_name"
+                );
+
                 $order->items()->create([
-                    'menu_item_name' => $this->cleanText(
-                        $item['menu_item_name'],
-                        "items.{$index}.menu_item_name"
-                    ),
-                    'item_price' => $this->money($item['item_price']),
+                    'menu_item_name' => $menuItemName,
+                    'item_price' => $this->itemPrice($menuItemName, $item['item_price']),
                     'quantity' => (int) $item['quantity'],
                 ]);
             }
@@ -210,12 +213,14 @@ class FoodOrderService
                 $order->items()->delete();
 
                 foreach ($data['items'] as $index => $item) {
+                    $menuItemName = $this->cleanText(
+                        $item['menu_item_name'],
+                        "items.{$index}.menu_item_name"
+                    );
+
                     $order->items()->create([
-                        'menu_item_name' => $this->cleanText(
-                            $item['menu_item_name'],
-                            "items.{$index}.menu_item_name"
-                        ),
-                        'item_price' => $this->money($item['item_price']),
+                        'menu_item_name' => $menuItemName,
+                        'item_price' => $this->itemPrice($menuItemName, $item['item_price']),
                         'quantity' => (int) $item['quantity'],
                     ]);
                 }
@@ -398,7 +403,6 @@ class FoodOrderService
 
     private function cleanText(string $value, string $field): string
     {
-
         $plainText = strip_tags($value);
         $cleaned = preg_replace('/\s+/u', ' ', trim($plainText)) ?? trim($plainText);
 
@@ -409,6 +413,15 @@ class FoodOrderService
         }
 
         return mb_substr($cleaned, 0, 255);
+    }
+
+    private function itemPrice(string $menuItemName, int|float|string $submittedPrice): string
+    {
+        $menuPrice = MenuItem::query()
+            ->where('name', $menuItemName)
+            ->value('price');
+
+        return $this->money(is_numeric($menuPrice) ? (string) $menuPrice : $submittedPrice);
     }
 
     private function money(int|float|string $value): string

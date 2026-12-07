@@ -6,6 +6,7 @@ use App\Http\Requests\StoreFoodOrderRequest;
 use App\Http\Requests\UpdateFoodOrderRequest;
 use App\Models\Customer;
 use App\Models\FoodOrder;
+use App\Models\MenuItem;
 use App\Models\Restaurant;
 use App\Models\Rider;
 use App\Services\FoodOrderService;
@@ -63,6 +64,9 @@ class FoodOrderController extends Controller
             ->where('is_available', true)
             ->orderBy('rider_name')
             ->get();
+        $menuItems = MenuItem::query()
+            ->orderBy('name')
+            ->get(['name', 'price']);
 
         if (! $request->expectsJson()) {
             $customer = Customer::find($request->integer('customer_id'));
@@ -72,6 +76,7 @@ class FoodOrderController extends Controller
                 'statuses' => $this->statuses(),
                 'riders' => $riders,
                 'nextDispatchId' => $this->foodOrderService->nextDispatchIdPreview(),
+                'menuItems' => $menuItems,
                 'defaults' => [
                     'customer_name' => $customer?->customer_name ?? '',
                     'delivery_address' => $customer?->delivery_address ?? '',
@@ -93,6 +98,7 @@ class FoodOrderController extends Controller
         return response()->json([
             'customers' => $customers,
             'restaurants' => $restaurants,
+            'menu_items' => $menuItems,
             'available_riders' => $riders,
             'statuses' => $this->statuses(),
         ]);
@@ -177,6 +183,9 @@ class FoodOrderController extends Controller
         return Inertia::render('food-orders/create', [
             'statuses' => $this->statuses(),
             'riders' => $riders,
+            'menuItems' => MenuItem::query()
+                ->orderBy('name')
+                ->get(['name', 'price']),
             'foodOrder' => $food_order->load([
                 'customer',
                 'restaurant',

@@ -34,6 +34,11 @@ type AvailableRider = {
     is_available?: boolean;
 };
 
+type MenuItemOption = {
+    name: string;
+    price: string | number;
+};
+
 type EditableFoodOrder = {
     id: number;
     dispatch_id: string;
@@ -90,12 +95,14 @@ const capitalizeName = (value: string) =>
 export default function CreateFoodOrder({
     statuses: availableStatuses = statuses.map((status) => status.value),
     riders = [],
+    menuItems = [],
     defaults = { customer_name: '', delivery_address: '', restaurant_name: '' },
     foodOrder,
     nextDispatchId,
 }: {
     statuses?: OrderStatus[];
     riders?: AvailableRider[];
+    menuItems?: MenuItemOption[];
     defaults?: { customer_name: string; delivery_address: string; restaurant_name: string };
     foodOrder?: EditableFoodOrder;
     nextDispatchId?: string;
@@ -140,6 +147,17 @@ export default function CreateFoodOrder({
     const updateItem = <K extends keyof OrderItem>(index: number, key: K, value: OrderItem[K]) => {
         const items = [...form.data.items];
         items[index] = { ...items[index], [key]: value };
+        form.setData('items', items);
+    };
+
+    const selectMenuItem = (index: number, name: string) => {
+        const selected = menuItems.find((menuItem) => menuItem.name === name);
+        const items = [...form.data.items];
+        items[index] = {
+            ...items[index],
+            menu_item_name: name,
+            item_price: selected ? String(selected.price) : items[index].item_price,
+        };
         form.setData('items', items);
     };
 
@@ -352,14 +370,25 @@ export default function CreateFoodOrder({
                                         <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_140px_110px]">
                                             <div className="grid gap-2">
                                                 <Label htmlFor={`item-name-${index}`}>Menu item</Label>
-                                                <Input
+                                                <select
                                                     id={`item-name-${index}`}
                                                     value={item.menu_item_name}
-                                                    onChange={(event) => updateItem(index, 'menu_item_name', event.target.value)}
-                                                    placeholder="e.g. Chicken adobo"
-                                                    maxLength={255}
+                                                    onChange={(event) => selectMenuItem(index, event.target.value)}
+                                                    className="border-input bg-background focus-visible:ring-ring block h-10 w-full rounded-md border px-3 text-sm shadow-sm focus-visible:ring-2 focus-visible:outline-none"
                                                     required
-                                                />
+                                                >
+                                                    <option value="" disabled>
+                                                        Select a menu item
+                                                    </option>
+                                                    {menuItems.map((menuItem) => (
+                                                        <option key={menuItem.name} value={menuItem.name}>
+                                                            {menuItem.name} — {currency.format(Number(menuItem.price))}
+                                                        </option>
+                                                    ))}
+                                                    {item.menu_item_name && !menuItems.some((menuItem) => menuItem.name === item.menu_item_name) && (
+                                                        <option value={item.menu_item_name}>{item.menu_item_name} (existing item)</option>
+                                                    )}
+                                                </select>
                                                 <InputError message={itemError(index, 'menu_item_name')} />
                                             </div>
                                             <div className="grid gap-2">
@@ -373,9 +402,13 @@ export default function CreateFoodOrder({
                                                     value={item.item_price}
                                                     onChange={(event) => updateItem(index, 'item_price', clampMoneyInput(event.target.value))}
                                                     placeholder="0.00"
+                                                    readOnly={menuItems.some((menuItem) => menuItem.name === item.menu_item_name)}
                                                     className="min-w-0 tabular-nums"
                                                     required
                                                 />
+                                                {menuItems.some((menuItem) => menuItem.name === item.menu_item_name) && (
+                                                    <p className="text-muted-foreground text-xs">Price is set by the selected menu item.</p>
+                                                )}
                                                 <InputError message={itemError(index, 'item_price')} />
                                             </div>
                                             <div className="grid gap-2">
