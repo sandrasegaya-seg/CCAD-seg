@@ -22,7 +22,7 @@ return new class extends Migration
             ['name' => 'Matcha', 'price' => '120.00', 'created_at' => $now, 'updated_at' => $now],
             ['name' => 'Milk Tea', 'price' => '100.00', 'created_at' => $now, 'updated_at' => $now],
             ['name' => 'Iced Coffee', 'price' => '110.00', 'created_at' => $now, 'updated_at' => $now],
-            ['name' => 'Mango Smoothie', 'price' => '130.00', 'created_at' => $now, 'updated_at' => $now],
+            ['name' => 'Mango Shake', 'price' => '130.00', 'created_at' => $now, 'updated_at' => $now],
             ['name' => 'Chocolate Cake', 'price' => '150.00', 'created_at' => $now, 'updated_at' => $now],
         ]);
     }

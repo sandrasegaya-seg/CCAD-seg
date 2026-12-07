@@ -20,7 +20,8 @@ class FoodOrderMenuTest extends TestCase
             ->assertInertia(fn (Assert $page) => $page
                 ->has('menuItems', 5)
                 ->where('menuItems.3.name', 'Matcha')
-                ->where('menuItems.3.price', '120.00'));
+                ->where('menuItems.3.price', '120.00')
+                ->where('menuItems.2.name', 'Mango Shake'));
     }
 
     public function test_selected_menu_item_uses_its_catalog_price(): void
