@@ -406,9 +406,6 @@ export default function CreateFoodOrder({
                                                     className="min-w-0 tabular-nums"
                                                     required
                                                 />
-                                                {menuItems.some((menuItem) => menuItem.name === item.menu_item_name) && (
-                                                    <p className="text-muted-foreground text-xs">Price is set by the selected menu item.</p>
-                                                )}
                                                 <InputError message={itemError(index, 'item_price')} />
                                             </div>
                                             <div className="grid gap-2">
