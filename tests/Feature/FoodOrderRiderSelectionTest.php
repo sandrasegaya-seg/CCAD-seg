@@ -103,6 +103,13 @@ class FoodOrderRiderSelectionTest extends TestCase
 
         $this->assertSame($rider->id, $order->fresh()->rider_id);
 
+        $rider->update(['is_available' => false]);
+
+        $this->put("/food-orders/{$order->id}", ['rider_id' => $rider->id])
+            ->assertRedirect('/food-orders');
+
+        $this->assertSame($rider->id, $order->fresh()->rider_id);
+
         $this->put("/food-orders/{$order->id}", ['rider_id' => null])
             ->assertRedirect('/food-orders');
 

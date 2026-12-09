@@ -180,7 +180,10 @@ class FoodOrderService
                             $query->where('is_available', true);
 
                             if ((int) $data['rider_id'] === (int) $order->rider_id) {
-                                $query->orWhereKey($order->rider_id);
+                                $query->orWhere(
+                                    $query->getModel()->getQualifiedKeyName(),
+                                    $order->rider_id
+                                );
                             }
                         })
                         ->find($data['rider_id']);
